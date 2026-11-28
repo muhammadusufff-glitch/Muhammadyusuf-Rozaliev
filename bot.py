@@ -4,14 +4,16 @@
 """
 import asyncio
 import logging
+import sys
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramUnauthorizedError
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import BotCommand
 
-from app.config import load_config, storage_is_temporary
+from app.config import ConfigError, load_config, storage_is_temporary
 from app.db import Database
 from app.handlers import setup_routers
 
@@ -24,12 +26,22 @@ COMMANDS = [
 ]
 
 
+def fatal(message: str) -> None:
+    """Tushunarli xato xabarini chiqarib, botni to'xtatadi."""
+    print(f"❌ {message}", file=sys.stderr, flush=True)
+    raise SystemExit(1)
+
+
 async def main() -> None:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(name)s: %(message)s",
+        stream=sys.stdout,  # oddiy xabarlar Railway'da qizil bo'lib chiqmasin
     )
-    config = load_config()
+    try:
+        config = load_config()
+    except ConfigError as exc:
+        fatal(f"SOZLAMALARDA XATO: {exc}")
 
     db = Database(config.db_path)
     await db.connect()
@@ -54,6 +66,8 @@ async def main() -> None:
         me = await bot.get_me()
         logging.info("Bot ishga tushdi: @%s", me.username)
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    except TelegramUnauthorizedError:
+        fatal("BOT_TOKEN noto'g'ri: Telegram bu tokenni tanimadi. BotFather'dan tokenni qayta nusxalang.")
     finally:
         await db.close()
         await bot.session.close()

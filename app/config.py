@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from datetime import time
 
@@ -16,19 +17,77 @@ def _get(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 
 
-def _parse_ids(raw: str) -> frozenset[int]:
-    return frozenset(int(part) for part in raw.replace(";", ",").split(",") if part.strip())
+class ConfigError(RuntimeError):
+    """Sozlamalarda xato: qaysi qator noto'g'ri ekanini o'zbekcha aytadi."""
 
 
-def _parse_time(raw: str) -> time | None:
+TOKEN_RE = re.compile(r"\d{5,}:[A-Za-z0-9_-]{30,}")
+TIME_RE = re.compile(r"(\d{1,2})(?:[:.](\d{2}))?")
+
+
+def _parse_token() -> str:
+    token = _get("BOT_TOKEN")
+    if not token:
+        raise ConfigError("BOT_TOKEN topilmadi. BotFather bergan tokenni BOT_TOKEN= dan keyin yozing.")
+    if not TOKEN_RE.fullmatch(token):
+        # Tokenning o'zini logga yozmaymiz — u maxfiy
+        raise ConfigError(
+            "BOT_TOKEN noto'g'ri ko'rinishda. Token raqamlar, ikki nuqta (:) va 35 ga yaqin "
+            "harf-raqamdan iborat bo'ladi, bo'sh joysiz. BotFather'dan qayta nusxalang."
+        )
+    return token
+
+
+def _parse_ids(name: str) -> frozenset[int]:
+    raw = _get(name)
+    parts = [part.strip() for part in raw.replace(";", ",").split(",") if part.strip()]
+    if not all(part.isdigit() for part in parts):
+        raise ConfigError(f"{name}={raw} noto'g'ri. Faqat raqam yozing, masalan: {name}=123456789")
+    return frozenset(int(part) for part in parts)
+
+
+def _parse_chat_id(name: str) -> int | None:
+    raw = _get(name)
     if not raw:
         return None
-    hours, minutes = raw.split(":")
-    return time(int(hours), int(minutes))
+    if not re.fullmatch(r"-?\d+", raw):
+        raise ConfigError(f"{name}={raw} noto'g'ri. Guruh ID raqamini yozing, masalan: {name}=-1001234567890")
+    return int(raw)
 
 
-def _parse_float(raw: str) -> float | None:
-    return float(raw) if raw else None
+def _parse_amount(name: str, default: int) -> int:
+    raw = _get(name, str(default))
+    digits = re.sub(r"\D", "", raw)  # "10 000 so'm" -> 10000
+    if not digits:
+        raise ConfigError(f"{name}={raw} noto'g'ri. Faqat raqam yozing, masalan: {name}={default}")
+    return int(digits)
+
+
+def _parse_time(name: str, default: str) -> time | None:
+    raw = _get(name, default)
+    if not raw:
+        return None
+    match = TIME_RE.fullmatch(raw)
+    if match:
+        hours, minutes = int(match.group(1)), int(match.group(2) or 0)
+        if hours == 24 and minutes == 0:
+            return time(0, 0)  # 24:00 — yarim tun
+        if hours < 24 and minutes < 60:
+            return time(hours, minutes)
+    raise ConfigError(
+        f"{name}={raw} noto'g'ri. Vaqtni soat:daqiqa ko'rinishida yozing, masalan: {name}={default} "
+        "(yarim tun uchun 00:00 yoki 24:00)."
+    )
+
+
+def _parse_float(name: str) -> float | None:
+    raw = _get(name)
+    if not raw:
+        return None
+    try:
+        return float(raw.replace(",", "."))
+    except ValueError:
+        raise ConfigError(f"{name}={raw} noto'g'ri. Masalan: {name}=52.6311") from None
 
 
 def _db_path() -> str:
@@ -83,29 +142,21 @@ class Config:
 
 
 def load_config() -> Config:
-    token = _get("BOT_TOKEN")
-    if not token:
-        raise RuntimeError(
-            "BOT_TOKEN topilmadi. .env.example faylidan nusxa olib .env yarating va tokenni yozing."
-        )
-    try:
-        orders_chat = _get("ORDERS_CHAT_ID")
-        return Config(
-            bot_token=token,
-            admin_ids=_parse_ids(_get("ADMIN_IDS")),
-            orders_chat_id=int(orders_chat) if orders_chat else None,
-            cafe_name=_get("CAFE_NAME", "Bizning kafe"),
-            cafe_phone=_get("CAFE_PHONE", COUNTRY.phone_example),
-            cafe_address=_get("CAFE_ADDRESS", "Toshkent shahri"),
-            cafe_latitude=_parse_float(_get("CAFE_LATITUDE")),
-            cafe_longitude=_parse_float(_get("CAFE_LONGITUDE")),
-            open_time=_parse_time(_get("OPEN_TIME", "09:00")),
-            close_time=_parse_time(_get("CLOSE_TIME", "23:00")),
-            delivery_price=int(_get("DELIVERY_PRICE", str(COUNTRY.default_delivery_price))),
-            min_order_amount=int(_get("MIN_ORDER_AMOUNT", "0")),
-            timezone=_get("TIMEZONE", COUNTRY.timezone),
-            db_path=_db_path(),
-            seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
-        )
-    except ValueError as exc:
-        raise RuntimeError(f".env faylida noto'g'ri qiymat bor: {exc}") from exc
+    """Sozlamalarni o'qiydi. Xato bo'lsa, qaysi qatorda ekanini aytib ConfigError chiqaradi."""
+    return Config(
+        bot_token=_parse_token(),
+        admin_ids=_parse_ids("ADMIN_IDS"),
+        orders_chat_id=_parse_chat_id("ORDERS_CHAT_ID"),
+        cafe_name=_get("CAFE_NAME", "Bizning kafe"),
+        cafe_phone=_get("CAFE_PHONE", COUNTRY.phone_example),
+        cafe_address=_get("CAFE_ADDRESS", "—"),
+        cafe_latitude=_parse_float("CAFE_LATITUDE"),
+        cafe_longitude=_parse_float("CAFE_LONGITUDE"),
+        open_time=_parse_time("OPEN_TIME", "09:00"),
+        close_time=_parse_time("CLOSE_TIME", "23:00"),
+        delivery_price=_parse_amount("DELIVERY_PRICE", COUNTRY.default_delivery_price),
+        min_order_amount=_parse_amount("MIN_ORDER_AMOUNT", 0),
+        timezone=_get("TIMEZONE", COUNTRY.timezone),
+        db_path=_db_path(),
+        seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
+    )
