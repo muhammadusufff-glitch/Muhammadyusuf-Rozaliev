@@ -30,3 +30,7 @@ class StaffCB(CallbackData, prefix="staff"):
 class AdminCB(CallbackData, prefix="adm"):
     action: str
     id: int = 0
+
+
+class LangCB(CallbackData, prefix="lang"):
+    code: str

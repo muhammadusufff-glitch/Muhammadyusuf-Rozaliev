@@ -21,8 +21,9 @@ class Country:
     timezone: str
     price_example: int
     default_delivery_price: int
-    demo_price_divisor: int  # namuna menyu narxlarini (so'mda) shu songa bo'lamiz
     yandex_domain: str
+    default_lang: str  # mijoz til tanlamaguncha ishlatiladigan til
+    languages: tuple[str, ...]  # til tanlash tugmalari tartibi
 
 
 COUNTRIES = {
@@ -36,8 +37,9 @@ COUNTRIES = {
         timezone="Asia/Tashkent",
         price_example=35000,
         default_delivery_price=10000,
-        demo_price_divisor=1,
         yandex_domain="yandex.uz",
+        default_lang="uz",
+        languages=("uz", "ru", "kk"),
     ),
     "KZ": Country(
         code="KZ",
@@ -49,8 +51,9 @@ COUNTRIES = {
         timezone="Asia/Almaty",
         price_example=2500,
         default_delivery_price=500,
-        demo_price_divisor=20,
         yandex_domain="yandex.kz",
+        default_lang="ru",
+        languages=("ru", "kk", "uz"),
     ),
 }
 
@@ -64,9 +67,3 @@ def _load() -> Country:
 
 COUNTRY = _load()
 
-
-def demo_price(price_in_sum: int) -> int:
-    """Namuna menyu narxini tanlangan mamlakat valyutasiga o'tkazadi (100 gacha yaxlitlab)."""
-    if COUNTRY.demo_price_divisor == 1:
-        return price_in_sum
-    return max(100, round(price_in_sum / COUNTRY.demo_price_divisor / 100) * 100)

@@ -1,7 +1,15 @@
-from aiogram import F, Router
+from aiogram import Dispatcher, F, Router
 from aiogram.enums import ChatType
 
 from app.handlers import admin, cart, checkout, common, fallback, menu, orders, staff, start
+from app.middlewares import LanguageMiddleware
+
+
+def setup(dp: Dispatcher) -> None:
+    """Til middleware'i va barcha handlerlarni dispetcherga ulaydi."""
+    dp.message.outer_middleware(LanguageMiddleware())
+    dp.callback_query.outer_middleware(LanguageMiddleware())
+    dp.include_router(setup_routers())
 
 
 def setup_routers() -> Router:

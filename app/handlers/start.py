@@ -1,70 +1,92 @@
-"""/start, bekor qilish, kafe haqida ma'lumot va fikr-mulohaza."""
+"""/start, til tanlash, bekor qilish, kafe haqida ma'lumot va fikr-mulohaza."""
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, User
 
+from app.callbacks import LangCB
 from app.config import Config
 from app.db import Database
-from app.keyboards import BTN_ABOUT, BTN_CANCEL, BTN_CONTACT, cancel_kb, feedback_kb, main_kb
+from app.keyboards import cancel_kb, feedback_kb, language_kb, main_kb
 from app.orders import notify_staff
 from app.states import Feedback
-from app.utils import escape, fmt_price, user_link
+from app.texts import CHOOSE_LANGUAGE, DEFAULT_LANG, LANGUAGES, t, variants
+from app.utils import escape, fmt_price, safe_edit_text, user_link, work_hours_text
 
 router = Router(name="start")
 
 
-@router.message(CommandStart())
-async def cmd_start(message: Message, state: FSMContext, db: Database, config: Config) -> None:
-    await state.clear()
-    user = message.from_user
-    await db.upsert_user(user.id, user.full_name, user.username)
-    await message.answer(
-        f"Assalomu alaykum, <b>{escape(user.first_name)}</b>! 👋\n\n"
-        f"<b>{escape(config.cafe_name)}</b> botiga xush kelibsiz.\n"
-        "Bu yerda menyuni ko'rib, bir necha bosishda buyurtma berishingiz mumkin 😋\n\n"
-        "Quyidagi bo'limlardan birini tanlang 👇",
-        reply_markup=main_kb(user.id in config.admin_ids),
+async def send_welcome(bot: Bot, user: User, lang: str, config: Config) -> None:
+    await bot.send_message(
+        user.id,
+        t("welcome", lang, name=escape(user.first_name), cafe=escape(config.cafe_name)),
+        reply_markup=main_kb(lang, user.id in config.admin_ids),
     )
 
 
+@router.message(CommandStart())
+async def cmd_start(
+    message: Message, state: FSMContext, bot: Bot, db: Database, config: Config, user_lang: str | None
+) -> None:
+    await state.clear()
+    user = message.from_user
+    await db.upsert_user(user.id, user.full_name, user.username)
+    if not user_lang:  # birinchi marta — avval til tanlanadi
+        await message.answer(CHOOSE_LANGUAGE, reply_markup=language_kb())
+        return
+    await send_welcome(bot, user, user_lang, config)
+
+
+@router.message(Command("lang"))
+@router.message(F.text.in_(variants("btn_lang")))
+async def change_language(message: Message, state: FSMContext, db: Database) -> None:
+    await state.clear()
+    user = message.from_user
+    await db.upsert_user(user.id, user.full_name, user.username)
+    await message.answer(CHOOSE_LANGUAGE, reply_markup=language_kb())
+
+
+@router.callback_query(LangCB.filter())
+async def set_language(call: CallbackQuery, callback_data: LangCB, bot: Bot, db: Database, config: Config) -> None:
+    code = callback_data.code if callback_data.code in LANGUAGES else DEFAULT_LANG
+    user = call.from_user
+    await db.upsert_user(user.id, user.full_name, user.username)
+    await db.set_user_lang(user.id, code)
+    await call.answer(LANGUAGES[code])
+    await safe_edit_text(call, f"✅ {LANGUAGES[code]}")
+    await send_welcome(bot, user, code, config)
+
+
 @router.message(Command("cancel"))
-@router.message(F.text == BTN_CANCEL)
-async def cancel(message: Message, state: FSMContext, config: Config) -> None:
+@router.message(F.text.in_(variants("btn_cancel")))
+async def cancel(message: Message, state: FSMContext, config: Config, lang: str) -> None:
     was_in_state = await state.get_state() is not None
     await state.clear()
     await message.answer(
-        "Bekor qilindi. Asosiy menyu 👇" if was_in_state else "Asosiy menyu 👇",
-        reply_markup=main_kb(message.from_user.id in config.admin_ids),
+        t("cancelled" if was_in_state else "main_menu", lang),
+        reply_markup=main_kb(lang, message.from_user.id in config.admin_ids),
     )
 
 
 @router.message(Command("help"))
-async def cmd_help(message: Message) -> None:
-    await message.answer(
-        "ℹ️ <b>Botdan foydalanish</b>\n\n"
-        "1. «🍽 Menyu» — kategoriya va taomni tanlang\n"
-        "2. Sonini belgilab «🛒 Savatga qo'shish» ni bosing\n"
-        "3. «🛒 Savat» — «✅ Buyurtma berish» tugmasini bosing\n"
-        "4. Manzil, telefon va to'lov usulini kiriting\n\n"
-        "Buyurtma holati o'zgarganda bot sizga xabar beradi 🔔\n\n"
-        "/start — bosh menyu\n/cancel — amalni bekor qilish"
-    )
+async def cmd_help(message: Message, lang: str) -> None:
+    await message.answer(t("help", lang))
 
 
-@router.message(F.text == BTN_ABOUT)
-async def about(message: Message, state: FSMContext, config: Config) -> None:
+@router.message(F.text.in_(variants("btn_about")))
+async def about(message: Message, state: FSMContext, config: Config, lang: str) -> None:
     await state.clear()
+    delivery = fmt_price(config.delivery_price) if config.delivery_price else t("free", lang)
     lines = [
         f"🏠 <b>{escape(config.cafe_name)}</b>",
         "",
-        f"📍 Manzil: {escape(config.cafe_address)}",
-        f"🕒 Ish vaqti: {config.work_hours_text}",
-        f"📞 Telefon: {escape(config.cafe_phone)}",
-        f"🚚 Yetkazib berish narxi: {fmt_price(config.delivery_price) if config.delivery_price else 'bepul'}",
+        t("about_address", lang, v=escape(config.cafe_address)),
+        t("about_hours", lang, v=work_hours_text(config, lang)),
+        t("about_phone", lang, v=escape(config.cafe_phone)),
+        t("about_delivery", lang, v=delivery),
     ]
     if config.min_order_amount:
-        lines.append(f"🧾 Minimal buyurtma: {fmt_price(config.min_order_amount)}")
+        lines.append(t("about_min_order", lang, v=fmt_price(config.min_order_amount)))
     await message.answer("\n".join(lines))
     if config.cafe_latitude is not None and config.cafe_longitude is not None:
         await message.answer_venue(
@@ -75,38 +97,32 @@ async def about(message: Message, state: FSMContext, config: Config) -> None:
         )
 
 
-@router.message(F.text == BTN_CONTACT)
-async def contacts(message: Message, state: FSMContext, config: Config) -> None:
+@router.message(F.text.in_(variants("btn_contact")))
+async def contacts(message: Message, state: FSMContext, config: Config, lang: str) -> None:
     await state.clear()
-    await message.answer(
-        "📞 <b>Biz bilan bog'lanish</b>\n\n"
-        f"Telefon: {escape(config.cafe_phone)}\n\n"
-        "Taklif yoki shikoyatingiz bo'lsa, quyidagi tugma orqali yozib qoldiring — "
-        "xabaringiz to'g'ridan-to'g'ri ma'muriyatga yetkaziladi 👇",
-        reply_markup=feedback_kb(),
-    )
+    await message.answer(t("contacts", lang, phone=escape(config.cafe_phone)), reply_markup=feedback_kb(lang))
 
 
 @router.callback_query(F.data == "feedback")
-async def feedback_start(call: CallbackQuery, state: FSMContext) -> None:
+async def feedback_start(call: CallbackQuery, state: FSMContext, bot: Bot, lang: str) -> None:
     await state.set_state(Feedback.text)
-    await call.message.answer("✍️ Fikringizni yozib yuboring:", reply_markup=cancel_kb())
+    await bot.send_message(call.from_user.id, t("feedback_ask", lang), reply_markup=cancel_kb(lang))
     await call.answer()
 
 
 @router.message(Feedback.text, F.text)
-async def feedback_receive(message: Message, state: FSMContext, bot: Bot, config: Config) -> None:
+async def feedback_receive(
+    message: Message, state: FSMContext, bot: Bot, db: Database, config: Config, lang: str
+) -> None:
     await state.clear()
     user = message.from_user
     sender = user_link(user.id, user.full_name)
     if user.username:
         sender += f" (@{escape(user.username)})"
-    await notify_staff(bot, config, f"✍️ <b>Yangi fikr-mulohaza</b>\n👤 {sender}\n\n{escape(message.text)}")
-    await message.answer(
-        "Rahmat! Fikringiz qabul qilindi 🙏", reply_markup=main_kb(user.id in config.admin_ids)
-    )
+    await notify_staff(bot, db, config, "staff_feedback", sender=sender, text=escape(message.text))
+    await message.answer(t("feedback_thanks", lang), reply_markup=main_kb(lang, user.id in config.admin_ids))
 
 
 @router.message(Feedback.text)
-async def feedback_not_text(message: Message) -> None:
-    await message.answer("Iltimos, fikringizni matn ko'rinishida yozing.")
+async def feedback_not_text(message: Message, lang: str) -> None:
+    await message.answer(t("feedback_text_only", lang))

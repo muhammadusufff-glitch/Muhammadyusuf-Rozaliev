@@ -11,5 +11,5 @@ async def chat_id(message: Message) -> None:
     """Buyurtmalar guruhining ID raqamini bilish uchun (.env dagi ORDERS_CHAT_ID)."""
     text = f"Chat ID: <code>{message.chat.id}</code>"
     if message.from_user:
-        text += f"\nSizning ID: <code>{message.from_user.id}</code>"
+        text += f"\nUser ID: <code>{message.from_user.id}</code>"
     await message.answer(text)

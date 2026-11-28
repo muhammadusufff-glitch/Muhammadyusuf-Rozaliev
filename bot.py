@@ -1,7 +1,8 @@
 """Kafe Telegram boti — ishga tushirish fayli.
 
-    python bot.py
+python bot.py
 """
+
 import asyncio
 import logging
 import sys
@@ -15,15 +16,45 @@ from aiogram.types import BotCommand
 
 from app.config import ConfigError, load_config, storage_is_temporary
 from app.db import Database
-from app.handlers import setup_routers
+from app.handlers import setup
+from app.texts import DEFAULT_LANG
 
-COMMANDS = [
-    BotCommand(command="start", description="Bosh menyu"),
-    BotCommand(command="menu", description="🍽 Menyu"),
-    BotCommand(command="cart", description="🛒 Savat"),
-    BotCommand(command="orders", description="📦 Buyurtmalarim"),
-    BotCommand(command="help", description="Yordam"),
-]
+# Telegram'dagi "Menu" tugmasi ro'yxati, foydalanuvchi ilovasi tiliga qarab
+COMMANDS = {
+    "uz": [
+        ("start", "Bosh menyu"),
+        ("menu", "🍽 Menyu"),
+        ("cart", "🛒 Savat"),
+        ("orders", "📦 Buyurtmalarim"),
+        ("lang", "🌐 Til"),
+        ("help", "Yordam"),
+    ],
+    "ru": [
+        ("start", "Главное меню"),
+        ("menu", "🍽 Меню"),
+        ("cart", "🛒 Корзина"),
+        ("orders", "📦 Мои заказы"),
+        ("lang", "🌐 Язык"),
+        ("help", "Помощь"),
+    ],
+    "kk": [
+        ("start", "Басты мәзір"),
+        ("menu", "🍽 Мәзір"),
+        ("cart", "🛒 Себет"),
+        ("orders", "📦 Тапсырыстарым"),
+        ("lang", "🌐 Тіл"),
+        ("help", "Көмек"),
+    ],
+}
+
+
+async def set_commands(bot: Bot) -> None:
+    def build(lang: str) -> list[BotCommand]:
+        return [BotCommand(command=c, description=d) for c, d in COMMANDS[lang]]
+
+    for lang in COMMANDS:  # Telegram ilovasi shu tilda bo'lganlar uchun
+        await bot.set_my_commands(build(lang), language_code=lang)
+    await bot.set_my_commands(build(DEFAULT_LANG))  # qolgan barcha foydalanuvchilar uchun
 
 
 def fatal(message: str) -> None:
@@ -50,7 +81,7 @@ async def main() -> None:
 
     bot = Bot(config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = Dispatcher(storage=MemoryStorage(), db=db, config=config)
-    dp.include_router(setup_routers())
+    setup(dp)
 
     if storage_is_temporary():
         logging.warning(
@@ -61,7 +92,7 @@ async def main() -> None:
         logging.warning("ADMIN_IDS ko'rsatilmagan — admin panel hech kimga ochilmaydi")
 
     try:
-        await bot.set_my_commands(COMMANDS)
+        await set_commands(bot)
         await bot.delete_webhook()
         me = await bot.get_me()
         logging.info("Bot ishga tushdi: @%s", me.username)

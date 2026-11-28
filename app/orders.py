@@ -1,4 +1,8 @@
-"""Buyurtma holatlari, matnlari va xodimlarga/mijozga xabar yuborish."""
+"""Buyurtma holatlari, matnlari va xodimlarga/mijozga xabar yuborish.
+
+Har bir xabar qabul qiluvchining tilida yuboriladi: mijozga — u tanlagan tilda,
+adminga — admin tanlagan tilda, guruhga — standart tilda.
+"""
 from __future__ import annotations
 
 import logging
@@ -13,6 +17,7 @@ from app.callbacks import StaffCB
 from app.config import Config
 from app.country import COUNTRY
 from app.db import Database
+from app.texts import DEFAULT_LANG, t
 from app.utils import escape, fmt_price, user_link
 
 logger = logging.getLogger(__name__)
@@ -26,26 +31,6 @@ NEW, COOKING, READY, DELIVERING, DONE, CANCELLED = (
     "done",
     "cancelled",
 )
-
-STATUS_TITLES = {
-    NEW: "🆕 Yangi",
-    COOKING: "👨‍🍳 Tayyorlanmoqda",
-    READY: "✅ Tayyor",
-    DELIVERING: "🚚 Yo'lda",
-    DONE: "🏁 Yakunlandi",
-    CANCELLED: "❌ Bekor qilingan",
-}
-
-# Xodim tugmasidagi yozuvlar
-ACTION_TITLES = {
-    COOKING: "👨‍🍳 Qabul qilish",
-    READY: "✅ Tayyor",
-    DELIVERING: "🚚 Kuryerga berildi",
-    DONE: "🏁 Yakunlash",
-    CANCELLED: "❌ Bekor qilish",
-}
-
-PAYMENT_TITLES = {"cash": "💵 Naqd pul", "card": "💳 Karta orqali"}
 
 
 def next_statuses(order: Mapping[str, Any]) -> list[str]:
@@ -65,6 +50,21 @@ def order_total(order: Mapping[str, Any]) -> int:
     return order["items_total"] + order["delivery_price"]
 
 
+def status_title(status: str, lang: str) -> str:
+    return t(f"st_{status}", lang)
+
+
+def payment_title(payment: str, lang: str) -> str:
+    return t("btn_cash" if payment == "cash" else "btn_card", lang)
+
+
+async def chat_lang(db: Database, chat_id: int) -> str:
+    """Shaxsiy chat uchun foydalanuvchi tanlagan til, guruh uchun standart til."""
+    if chat_id > 0:
+        return await db.get_user_lang(chat_id) or DEFAULT_LANG
+    return DEFAULT_LANG
+
+
 # ---------- matnlar ----------
 
 
@@ -75,91 +75,88 @@ def items_text(items: list[Mapping[str, Any]]) -> str:
     )
 
 
-def order_details_text(order: Mapping[str, Any], items: list[Mapping[str, Any]], for_staff: bool = False) -> str:
+def order_details_text(
+    order: Mapping[str, Any], items: list[Mapping[str, Any]], lang: str, for_staff: bool = False
+) -> str:
     is_delivery = order["delivery_type"] == DELIVERY
-    lines = [f"🚚 Turi: <b>{'Yetkazib berish' if is_delivery else 'Olib ketish'}</b>"]
+    lines = [t("od_type", lang, v=t("type_delivery" if is_delivery else "type_pickup", lang))]
     if is_delivery:
         if order.get("address"):
-            lines.append(f"📍 Manzil: {escape(order['address'])}")
+            lines.append(t("about_address", lang, v=escape(order["address"])))
         if order.get("latitude") is not None:
             lat, lon = order["latitude"], order["longitude"]
             if for_staff:
-                lines.append(
-                    f'🗺 Xarita: <a href="https://maps.google.com/?q={lat},{lon}">Google</a> | '
-                    f'<a href="https://{COUNTRY.yandex_domain}/maps/?pt={lon},{lat}&z=17&l=map">Yandex</a>'
+                links = (
+                    f'<a href="https://maps.google.com/?q={lat},{lon}">Google</a> | '
+                    f'<a href="https://{COUNTRY.yandex_domain}/maps/?pt={lon},{lat}&z=17&l=map">Yandex</a> | '
+                    f'<a href="https://2gis.kz/geo/{lon},{lat}">2GIS</a>'
                 )
+                lines.append(t("od_map", lang, v=links))
             else:
-                lines.append("📍 Manzil: lokatsiya yuborildi")
-    lines.append(f"📞 Telefon: {escape(order['phone'])}")
-    lines.append(f"💳 To'lov: {PAYMENT_TITLES.get(order['payment'], order['payment'])}")
+                lines.append(t("od_location_sent", lang))
+    lines.append(t("about_phone", lang, v=escape(order["phone"])))
+    lines.append(t("od_payment", lang, v=payment_title(order["payment"], lang)))
     if order.get("comment"):
-        lines.append(f"💬 Izoh: {escape(order['comment'])}")
-    lines += ["", "<b>🍽 Taomlar:</b>", items_text(items), ""]
-    lines.append(f"Taomlar: {fmt_price(order['items_total'])}")
+        lines.append(t("od_comment", lang, v=escape(order["comment"])))
+    lines += ["", t("od_items", lang), items_text(items), ""]
+    lines.append(t("od_items_total", lang, v=fmt_price(order["items_total"])))
     if is_delivery:
-        lines.append(f"Yetkazib berish: {fmt_price(order['delivery_price'])}")
-    lines.append(f"💰 <b>Jami: {fmt_price(order_total(order))}</b>")
+        lines.append(t("od_delivery", lang, v=fmt_price(order["delivery_price"])))
+    lines.append(t("total", lang, v=fmt_price(order_total(order))))
     return "\n".join(lines)
 
 
-def staff_order_text(order: Mapping[str, Any], items: list[Mapping[str, Any]]) -> str:
+def staff_order_text(order: Mapping[str, Any], items: list[Mapping[str, Any]], lang: str) -> str:
     customer = user_link(order["user_id"], order["customer_name"])
     if order.get("username"):
         customer += f" (@{escape(order['username'])})"
     return (
-        f"🧾 <b>Buyurtma №{order['id']}</b>\n"
+        f"{t('staff_order_title', lang, id=order['id'])}\n"
         f"🕒 {order['created_at'][:16]}\n"
-        f"👤 Mijoz: {customer}\n"
-        f"{order_details_text(order, items, for_staff=True)}\n\n"
-        f"📌 Holat: <b>{STATUS_TITLES.get(order['status'], order['status'])}</b>"
+        f"{t('staff_customer', lang, v=customer)}\n"
+        f"{order_details_text(order, items, lang, for_staff=True)}\n\n"
+        f"{t('staff_status', lang, v=status_title(order['status'], lang))}"
     )
 
 
-def customer_status_text(order: Mapping[str, Any], config: Config) -> str | None:
-    number = f"№{order['id']}"
-    status = order["status"]
+def customer_status_text(order: Mapping[str, Any], config: Config, lang: str) -> str | None:
+    status, order_id = order["status"], order["id"]
     if status == COOKING:
-        return f"👨‍🍳 Buyurtmangiz {number} qabul qilindi va tayyorlanmoqda!"
+        return t("n_cooking", lang, id=order_id)
     if status == READY:
         if order["delivery_type"] == PICKUP:
-            return (
-                f"✅ Buyurtmangiz {number} tayyor! Kafemizdan olib ketishingiz mumkin.\n"
-                f"📍 {escape(config.cafe_address)}"
-            )
-        return f"✅ Buyurtmangiz {number} tayyor va tez orada kuryerga topshiriladi."
+            return t("n_ready_pickup", lang, id=order_id, address=escape(config.cafe_address))
+        return t("n_ready_delivery", lang, id=order_id)
     if status == DELIVERING:
-        return f"🚚 Buyurtmangiz {number} yo'lda! Kuryer tez orada yetib boradi."
+        return t("n_delivering", lang, id=order_id)
     if status == DONE:
-        return f"🏁 Buyurtmangiz {number} yakunlandi. Yoqimli ishtaha! 😋\nBizni tanlaganingiz uchun rahmat!"
+        return t("n_done", lang, id=order_id)
     if status == CANCELLED:
-        return (
-            f"❌ Afsuski, buyurtmangiz {number} bekor qilindi.\n"
-            f"Savollar bo'lsa, qo'ng'iroq qiling: {escape(config.cafe_phone)}"
-        )
+        return t("n_cancelled", lang, id=order_id, phone=escape(config.cafe_phone))
     return None
 
 
 # ---------- xodim tugmalari ----------
 
 
-def staff_order_kb(order: Mapping[str, Any]) -> InlineKeyboardMarkup | None:
+def staff_order_kb(order: Mapping[str, Any], lang: str) -> InlineKeyboardMarkup | None:
     statuses = next_statuses(order)
     if not statuses:
         return None
     builder = InlineKeyboardBuilder()
     for status in statuses:
-        builder.button(text=ACTION_TITLES[status], callback_data=StaffCB(order_id=order["id"], status=status))
+        builder.button(text=t(f"act_{status}", lang), callback_data=StaffCB(order_id=order["id"], status=status))
     builder.adjust(2)
     return builder.as_markup()
 
 
-def staff_cancel_confirm_kb(order_id: int) -> InlineKeyboardMarkup:
+def staff_cancel_confirm_kb(order_id: int, lang: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(
-        text="❗️ Ha, bekor qilinsin",
+        text=t("act_cancel_confirm", lang),
         callback_data=StaffCB(order_id=order_id, status=CANCELLED, confirmed=True),
     )
-    builder.button(text="⬅️ Yo'q", callback_data=StaffCB(order_id=order_id, status="back"))
+    builder.button(text=t("adm_no", lang), callback_data=StaffCB(order_id=order_id, status="back"))
     return builder.as_markup()
 
 
@@ -172,9 +169,10 @@ async def send_order_card(bot: Bot, db: Database, chat_id: int, order_id: int) -
     if not order:
         return False
     items = await db.get_order_items(order_id)
+    lang = await chat_lang(db, chat_id)
     try:
         message = await bot.send_message(
-            chat_id, staff_order_text(order, items), reply_markup=staff_order_kb(order)
+            chat_id, staff_order_text(order, items, lang), reply_markup=staff_order_kb(order, lang)
         )
         await db.add_order_message(order_id, chat_id, message.message_id)
         if order["latitude"] is not None and order["status"] not in (DONE, CANCELLED):
@@ -204,12 +202,14 @@ async def refresh_staff_messages(bot: Bot, db: Database, order_id: int) -> None:
     if not order:
         return
     items = await db.get_order_items(order_id)
-    text = staff_order_text(order, items)
-    markup = staff_order_kb(order)
     for ref in await db.get_order_messages(order_id):
+        lang = await chat_lang(db, ref["chat_id"])
         try:
             await bot.edit_message_text(
-                text=text, chat_id=ref["chat_id"], message_id=ref["message_id"], reply_markup=markup
+                text=staff_order_text(order, items, lang),
+                chat_id=ref["chat_id"],
+                message_id=ref["message_id"],
+                reply_markup=staff_order_kb(order, lang),
             )
         except TelegramBadRequest as exc:
             if "message is not modified" not in str(exc):
@@ -218,8 +218,9 @@ async def refresh_staff_messages(bot: Bot, db: Database, order_id: int) -> None:
             logger.info("Buyurtma xabarini yangilab bo'lmadi: %s", exc)
 
 
-async def notify_customer(bot: Bot, config: Config, order: Mapping[str, Any]) -> None:
-    text = customer_status_text(order, config)
+async def notify_customer(bot: Bot, db: Database, config: Config, order: Mapping[str, Any]) -> None:
+    lang = await chat_lang(db, order["user_id"])
+    text = customer_status_text(order, config, lang)
     if not text:
         return
     try:
@@ -228,9 +229,11 @@ async def notify_customer(bot: Bot, config: Config, order: Mapping[str, Any]) ->
         logger.info("Mijoz %s ga xabar yuborib bo'lmadi: %s", order["user_id"], exc)
 
 
-async def notify_staff(bot: Bot, config: Config, text: str) -> None:
+async def notify_staff(bot: Bot, db: Database, config: Config, key: str, **kwargs: Any) -> None:
+    """Xodimlarga `key` matnini har birining o'z tilida yuboradi."""
     for chat_id in config.staff_chat_ids:
+        lang = await chat_lang(db, chat_id)
         try:
-            await bot.send_message(chat_id, text)
+            await bot.send_message(chat_id, t(key, lang, **kwargs))
         except TelegramAPIError as exc:
             logger.warning("%s chatga xabar yuborib bo'lmadi: %s", chat_id, exc)

@@ -1,5 +1,4 @@
 """Menyu: kategoriyalar, taomlar va savatga qo'shish."""
-
 from typing import Any, Mapping
 
 from aiogram import F, Router
@@ -10,102 +9,105 @@ from aiogram.types import CallbackQuery, Message
 
 from app.callbacks import MenuCB
 from app.db import MAX_QUANTITY, Database
-from app.keyboards import BTN_MENU, after_add_kb, categories_kb, product_kb, products_kb
+from app.keyboards import after_add_kb, categories_kb, product_kb, products_kb
+from app.texts import t, variants
 from app.utils import escape, fmt_price, show
 
 router = Router(name="menu")
 
-MENU_TEXT = "🍽 <b>Menyu</b>\n\nKategoriyani tanlang:"
-EMPTY_MENU_TEXT = "😔 Hozircha menyu bo'sh. Birozdan so'ng qayta urinib ko'ring."
 
-
-def product_text(product: Mapping[str, Any]) -> str:
+def product_text(product: Mapping[str, Any], lang: str) -> str:
     text = f"<b>{escape(product['name'])}</b>\n\n"
     if product["description"]:
         text += f"{escape(product['description'])}\n\n"
-    return text + f"💰 Narxi: <b>{fmt_price(product['price'])}</b>"
+    return text + t("price_line", lang, price=fmt_price(product["price"]))
 
 
-@router.message(F.text == BTN_MENU)
+@router.message(F.text.in_(variants("btn_menu")))
 @router.message(Command("menu"))
-async def open_menu(message: Message, state: FSMContext, db: Database) -> None:
+async def open_menu(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     await state.clear()
     categories = await db.list_categories()
     if not categories:
-        await message.answer(EMPTY_MENU_TEXT)
+        await message.answer(t("menu_empty", lang))
         return
-    await message.answer(MENU_TEXT, reply_markup=categories_kb(categories))
+    await message.answer(t("menu_title", lang), reply_markup=categories_kb(categories, lang))
 
 
 @router.callback_query(MenuCB.filter(F.action == "cats"))
-async def back_to_categories(call: CallbackQuery, db: Database) -> None:
+async def back_to_categories(call: CallbackQuery, db: Database, lang: str) -> None:
     categories = await db.list_categories()
     if not categories:
-        await call.answer(EMPTY_MENU_TEXT, show_alert=True)
+        await call.answer(t("menu_empty", lang), show_alert=True)
         return
-    await show(call, MENU_TEXT, categories_kb(categories))
+    await show(call, t("menu_title", lang), categories_kb(categories, lang))
     await call.answer()
 
 
 @router.callback_query(MenuCB.filter(F.action == "cat"))
-async def open_category(call: CallbackQuery, callback_data: MenuCB, db: Database) -> None:
+async def open_category(call: CallbackQuery, callback_data: MenuCB, db: Database, lang: str) -> None:
     category = await db.get_category(callback_data.cid)
     products = await db.list_products(callback_data.cid) if category else []
     if not products:
-        await call.answer("Bu bo'limda hozircha taom yo'q", show_alert=True)
+        await call.answer(t("category_empty", lang), show_alert=True)
         return
-    await show(call, f"<b>{escape(category['name'])}</b>\n\nTaomni tanlang:", products_kb(products, category["id"]))
+    await show(
+        call,
+        t("choose_product", lang, cat=escape(category["name"])),
+        products_kb(products, category["id"], lang),
+    )
     await call.answer()
 
 
 @router.callback_query(MenuCB.filter(F.action == "prod"))
-async def open_product(call: CallbackQuery, callback_data: MenuCB, db: Database) -> None:
+async def open_product(call: CallbackQuery, callback_data: MenuCB, db: Database, lang: str) -> None:
     product = await db.get_product(callback_data.pid)
     if not product or not product["is_available"]:
-        await call.answer("Bu taom hozir mavjud emas", show_alert=True)
+        await call.answer(t("product_unavailable", lang), show_alert=True)
         return
     await show(
         call,
-        product_text(product),
-        product_kb(product["id"], callback_data.cid, 1),
+        product_text(product, lang),
+        product_kb(product["id"], callback_data.cid, 1, lang),
         photo=product["photo"],
     )
     await call.answer()
 
 
 @router.callback_query(MenuCB.filter(F.action == "qty"))
-async def change_quantity(call: CallbackQuery, callback_data: MenuCB) -> None:
+async def change_quantity(call: CallbackQuery, callback_data: MenuCB, lang: str) -> None:
     qty = callback_data.qty
     if qty < 1 or qty > MAX_QUANTITY:
         await call.answer()
         return
     try:
-        await call.message.edit_reply_markup(reply_markup=product_kb(callback_data.pid, callback_data.cid, qty))
+        await call.message.edit_reply_markup(
+            reply_markup=product_kb(callback_data.pid, callback_data.cid, qty, lang)
+        )
     except TelegramBadRequest:
         pass
     await call.answer()
 
 
 @router.callback_query(MenuCB.filter(F.action == "add"))
-async def add_to_cart(call: CallbackQuery, callback_data: MenuCB, db: Database) -> None:
+async def add_to_cart(call: CallbackQuery, callback_data: MenuCB, db: Database, lang: str) -> None:
     product = await db.get_product(callback_data.pid)
     if not product or not product["is_available"]:
-        await call.answer("Bu taom hozir mavjud emas", show_alert=True)
+        await call.answer(t("product_unavailable", lang), show_alert=True)
         return
     qty = max(1, min(callback_data.qty, MAX_QUANTITY))
     await db.add_to_cart(call.from_user.id, product["id"], qty)
-    await call.answer(f"✅ {product['name']} × {qty} savatga qo'shildi")
+    await call.answer(t("added_alert", lang, name=product["name"], qty=qty))
 
     products = await db.list_products(callback_data.cid)
     if not products:  # kategoriya bo'shab qolgan bo'lsa
         categories = await db.list_categories()
-        await show(call, MENU_TEXT, categories_kb(categories))
+        await show(call, t("menu_title", lang), categories_kb(categories, lang))
         return
     await show(
         call,
-        f"✅ <b>{escape(product['name'])} × {qty}</b> savatga qo'shildi!\n\n"
-        "Yana nimadir tanlaysizmi yoki buyurtma berasizmi?",
-        after_add_kb(products, callback_data.cid),
+        t("added_text", lang, name=escape(product["name"]), qty=qty),
+        after_add_kb(products, callback_data.cid, lang),
     )
 
 

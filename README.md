@@ -8,6 +8,10 @@ Python 3.10+ · [aiogram 3](https://docs.aiogram.dev/) · SQLite
 
 ## Imkoniyatlar
 
+**Tillar:** 🇷🇺 ruscha, 🇰🇿 qozoqcha, 🇺🇿 o'zbekcha. Mijoz `/start` bosganda tilni tanlaydi,
+keyin butun bot o'sha tilda ishlaydi (tilni «🌐 Til» tugmasi yoki `/lang` bilan almashtirish mumkin).
+Matnlar `app/texts.py` faylida.
+
 **Mijoz uchun**
 - 🍽 Kategoriyalar bo'yicha menyu, taom rasmi, tavsifi va narxi
 - ➕/➖ bilan sonini tanlab savatga qo'shish
@@ -23,8 +27,9 @@ Python 3.10+ · [aiogram 3](https://docs.aiogram.dev/) · SQLite
 - 🧾 Har bir yangi buyurtma: mijoz, telefon, manzil (Google/Yandex xarita), taomlar, summa
   va holat tugmalari: `Qabul qilish`, `Tayyor`, `Kuryerga berildi`, `Yakunlash`, `Bekor qilish`
 - 📊 Statistika: bugungi va oylik buyurtmalar, tushum, eng ko'p sotilgan taomlar
-- 📋 Menyuni boshqarish: kategoriya/taom qo'shish (rasm bilan), narxni o'zgartirish,
-  vaqtincha yashirish ("tugadi"), o'chirish — kodga tegmasdan
+- 📋 Menyuni boshqarish: kategoriya/taom qo'shish (rasm bilan); taomning nomi, tavsifi, narxi
+  va rasmini o'zgartirish; kategoriya nomini o'zgartirish; vaqtincha yashirish ("tugadi"),
+  o'chirish — kodga tegmasdan
 - 📢 Barcha foydalanuvchilarga xabar (aksiya, yangilik) yuborish
 
 ## 📱 Faqat telefon (iPhone) bilan ishga tushirish — Railway
@@ -92,7 +97,7 @@ Qolgan sozlamalar (ish vaqti, yetkazish narxi, minimal buyurtma, xarita koordina
 ```bash
 python bot.py
 ```
-Birinchi ishga tushishda namuna menyu (osh, lag'mon, lavash, ichimliklar...) qo'shiladi.
+Birinchi ishga tushishda namuna menyu (shaurma, burger, pitsa, salatlar, tortlar, kofe, ichimliklar) qo'shiladi.
 Uni Admin panel orqali o'zingizning menyuingizga almashtiring.
 Namuna menyu kerak bo'lmasa, `.env` da `SEED_DEMO_MENU=0` qiling (bazani yaratishdan oldin).
 

@@ -25,8 +25,14 @@ class AddProduct(StatesGroup):
     photo = State()
 
 
-class EditPrice(StatesGroup):
-    price = State()
+class EditProduct(StatesGroup):
+    """Taomning bitta maydonini o'zgartirish: nomi, tavsifi, narxi yoki rasmi."""
+
+    value = State()
+
+
+class RenameCategory(StatesGroup):
+    name = State()
 
 
 class Broadcast(StatesGroup):

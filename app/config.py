@@ -134,12 +134,6 @@ class Config:
     def always_open(self) -> bool:
         return not self.open_time or not self.close_time or self.open_time == self.close_time
 
-    @property
-    def work_hours_text(self) -> str:
-        if self.always_open:
-            return "har kuni, 24 soat"
-        return f"har kuni {self.open_time:%H:%M} – {self.close_time:%H:%M}"
-
 
 def load_config() -> Config:
     """Sozlamalarni o'qiydi. Xato bo'lsa, qaysi qatorda ekanini aytib ConfigError chiqaradi."""

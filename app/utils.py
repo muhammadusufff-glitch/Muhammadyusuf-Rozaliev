@@ -11,6 +11,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
 from app.config import Config
 from app.country import COUNTRY
+from app.texts import t
 
 
 def escape(text: str) -> str:
@@ -29,6 +30,12 @@ def now_local(config: Config) -> datetime:
 
 def now_str(config: Config) -> str:
     return now_local(config).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def work_hours_text(config: Config, lang: str) -> str:
+    if config.always_open:
+        return t("hours_always", lang)
+    return t("hours", lang, open=f"{config.open_time:%H:%M}", close=f"{config.close_time:%H:%M}")
 
 
 def is_open_now(config: Config, now: datetime | None = None) -> bool:
@@ -114,6 +121,16 @@ async def show(
     except TelegramBadRequest as exc:
         if "message is not modified" not in str(exc):
             await message.answer(text, reply_markup=reply_markup)
+
+
+async def safe_edit_text(
+    call: CallbackQuery, text: str, reply_markup: InlineKeyboardMarkup | None = None
+) -> None:
+    if isinstance(call.message, Message):
+        try:
+            await call.message.edit_text(text, reply_markup=reply_markup)
+        except TelegramBadRequest:
+            pass
 
 
 async def safe_edit_markup(call: CallbackQuery, reply_markup: InlineKeyboardMarkup | None) -> None:

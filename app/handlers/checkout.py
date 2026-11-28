@@ -10,12 +10,6 @@ from app.config import Config
 from app.country import COUNTRY
 from app.db import Database
 from app.keyboards import (
-    BTN_CARD,
-    BTN_CASH,
-    BTN_CONFIRM,
-    BTN_DELIVERY,
-    BTN_PICKUP,
-    BTN_SKIP,
     confirm_kb,
     delivery_type_kb,
     location_kb,
@@ -26,7 +20,8 @@ from app.keyboards import (
 )
 from app.orders import DELIVERY, PICKUP, order_details_text, send_order_to_staff
 from app.states import Checkout
-from app.utils import fmt_price, is_open_now, normalize_phone, now_str
+from app.texts import t, variants
+from app.utils import fmt_price, is_open_now, normalize_phone, now_str, work_hours_text
 
 router = Router(name="checkout")
 
@@ -36,164 +31,155 @@ async def available_cart(db: Database, user_id: int) -> tuple[list[dict[str, Any
     return items, sum(item["price"] * item["quantity"] for item in items)
 
 
-def closed_text(config: Config) -> str:
-    return f"😴 Kechirasiz, hozir ishlamayapmiz.\nIsh vaqtimiz: {config.work_hours_text}"
+def closed_text(config: Config, lang: str) -> str:
+    return t("closed", lang, hours=work_hours_text(config, lang))
 
 
 # ---------- 1. Boshlash ----------
 
 
 @router.callback_query(CartCB.filter(F.action == "checkout"))
-async def start_checkout(call: CallbackQuery, state: FSMContext, db: Database, config: Config) -> None:
+async def start_checkout(
+    call: CallbackQuery, state: FSMContext, bot: Bot, db: Database, config: Config, lang: str
+) -> None:
     if not is_open_now(config):
-        await call.answer(closed_text(config), show_alert=True)
+        await call.answer(closed_text(config, lang), show_alert=True)
         return
     items, total = await available_cart(db, call.from_user.id)
     if not items:
-        await call.answer("Savatda buyurtma qilish mumkin bo'lgan taom yo'q", show_alert=True)
+        await call.answer(t("nothing_to_order", lang), show_alert=True)
         return
     if total < config.min_order_amount:
         await call.answer(
-            f"Minimal buyurtma summasi — {fmt_price(config.min_order_amount)}.\n"
-            f"Savatda: {fmt_price(total)}",
+            t("min_order", lang, min=fmt_price(config.min_order_amount), total=fmt_price(total)),
             show_alert=True,
         )
         return
 
     await state.clear()
     await state.set_state(Checkout.delivery_type)
-    await call.message.answer("🚚 Buyurtmani qanday olmoqchisiz?", reply_markup=delivery_type_kb())
+    await bot.send_message(call.from_user.id, t("ask_delivery_type", lang), reply_markup=delivery_type_kb(lang))
     await call.answer()
 
 
 # ---------- 2. Yetkazish turi ----------
 
 
-@router.message(Checkout.delivery_type, F.text == BTN_DELIVERY)
-async def choose_delivery(message: Message, state: FSMContext, config: Config) -> None:
+@router.message(Checkout.delivery_type, F.text.in_(variants("btn_delivery")))
+async def choose_delivery(message: Message, state: FSMContext, config: Config, lang: str) -> None:
     await state.update_data(delivery_type=DELIVERY)
     await state.set_state(Checkout.address)
-    price = fmt_price(config.delivery_price) if config.delivery_price else "bepul"
-    await message.answer(
-        f"📍 Yetkazib berish manzilini yuboring (yetkazish narxi: {price}).\n\n"
-        "«📍 Joylashuvni yuborish» tugmasini bosing yoki manzilni yozing.\n"
-        "<i>Masalan: Navoiy ko'chasi, 12-uy, 34-xonadon</i>",
-        reply_markup=location_kb(),
-    )
+    price = fmt_price(config.delivery_price) if config.delivery_price else t("free", lang)
+    await message.answer(t("ask_address", lang, price=price), reply_markup=location_kb(lang))
 
 
-@router.message(Checkout.delivery_type, F.text == BTN_PICKUP)
-async def choose_pickup(message: Message, state: FSMContext, db: Database) -> None:
+@router.message(Checkout.delivery_type, F.text.in_(variants("btn_pickup")))
+async def choose_pickup(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     await state.update_data(delivery_type=PICKUP, address=None, latitude=None, longitude=None)
-    await ask_phone(message, state, db)
+    await ask_phone(message, state, db, lang)
 
 
 @router.message(Checkout.delivery_type)
-async def delivery_type_invalid(message: Message) -> None:
-    await message.answer("Iltimos, quyidagi tugmalardan birini tanlang 👇", reply_markup=delivery_type_kb())
+async def delivery_type_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("choose_button", lang), reply_markup=delivery_type_kb(lang))
 
 
 # ---------- 3. Manzil ----------
 
 
 @router.message(Checkout.address, F.location)
-async def address_location(message: Message, state: FSMContext, db: Database) -> None:
+async def address_location(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     await state.update_data(
         latitude=message.location.latitude, longitude=message.location.longitude, address=None
     )
-    await ask_phone(message, state, db)
+    await ask_phone(message, state, db, lang)
 
 
 @router.message(Checkout.address, F.text)
-async def address_text(message: Message, state: FSMContext, db: Database) -> None:
+async def address_text(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     address = message.text.strip()
     if len(address) < 5:
-        await message.answer("Manzil juda qisqa. Iltimos, to'liqroq yozing yoki joylashuvni yuboring.")
+        await message.answer(t("address_short", lang))
         return
     await state.update_data(address=address[:300], latitude=None, longitude=None)
-    await ask_phone(message, state, db)
+    await ask_phone(message, state, db, lang)
 
 
 @router.message(Checkout.address)
-async def address_invalid(message: Message) -> None:
-    await message.answer("Iltimos, joylashuvni yuboring yoki manzilni matn ko'rinishida yozing.", reply_markup=location_kb())
+async def address_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("address_invalid", lang), reply_markup=location_kb(lang))
 
 
 # ---------- 4. Telefon ----------
 
 
-async def ask_phone(message: Message, state: FSMContext, db: Database) -> None:
+async def ask_phone(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     user = await db.get_user(message.from_user.id)
     await state.set_state(Checkout.phone)
     await message.answer(
-        "📱 Telefon raqamingizni yuboring.\n\n"
-        f"«📱 Raqamni yuborish» tugmasini bosing yoki yozing.\n<i>Masalan: {COUNTRY.phone_example}</i>",
-        reply_markup=phone_kb(user["phone"] if user else None),
+        t("ask_phone", lang, example=COUNTRY.phone_example),
+        reply_markup=phone_kb(lang, user["phone"] if user else None),
     )
 
 
 @router.message(Checkout.phone, F.contact)
-async def phone_contact(message: Message, state: FSMContext, db: Database) -> None:
+async def phone_contact(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     phone = message.contact.phone_number
-    await save_phone(message, state, db, phone if phone.startswith("+") else "+" + phone)
+    await save_phone(message, state, db, phone if phone.startswith("+") else "+" + phone, lang)
 
 
 @router.message(Checkout.phone, F.text)
-async def phone_text(message: Message, state: FSMContext, db: Database) -> None:
+async def phone_text(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     phone = normalize_phone(message.text)
     if not phone:
-        await message.answer(f"❗️ Raqam noto'g'ri ko'rinishda. Masalan: <b>{COUNTRY.phone_example}</b>")
+        await message.answer(t("phone_bad", lang, example=COUNTRY.phone_example))
         return
-    await save_phone(message, state, db, phone)
+    await save_phone(message, state, db, phone, lang)
 
 
 @router.message(Checkout.phone)
-async def phone_invalid(message: Message) -> None:
-    await message.answer("Iltimos, telefon raqamingizni yuboring.")
+async def phone_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("phone_invalid", lang))
 
 
-async def save_phone(message: Message, state: FSMContext, db: Database, phone: str) -> None:
+async def save_phone(message: Message, state: FSMContext, db: Database, phone: str, lang: str) -> None:
     user = message.from_user
     await db.upsert_user(user.id, user.full_name, user.username)
     await db.set_user_phone(user.id, phone)
     await state.update_data(phone=phone)
     await state.set_state(Checkout.payment)
-    await message.answer("💳 To'lov usulini tanlang:", reply_markup=payment_kb())
+    await message.answer(t("ask_payment", lang), reply_markup=payment_kb(lang))
 
 
 # ---------- 5. To'lov ----------
 
 
-@router.message(Checkout.payment, F.text.in_({BTN_CASH, BTN_CARD}))
-async def choose_payment(message: Message, state: FSMContext) -> None:
-    await state.update_data(payment="cash" if message.text == BTN_CASH else "card")
+@router.message(Checkout.payment, F.text.in_(variants("btn_cash", "btn_card")))
+async def choose_payment(message: Message, state: FSMContext, lang: str) -> None:
+    await state.update_data(payment="cash" if message.text in variants("btn_cash") else "card")
     await state.set_state(Checkout.comment)
-    await message.answer(
-        "💬 Buyurtmaga izoh qoldirasizmi?\n<i>Masalan: «piyozsiz», «domofon 25», «qaytimga 100 000»</i>\n\n"
-        "Yozing yoki «⏭ O'tkazib yuborish» tugmasini bosing.",
-        reply_markup=skip_cancel_kb(),
-    )
+    await message.answer(t("ask_comment", lang), reply_markup=skip_cancel_kb(lang))
 
 
 @router.message(Checkout.payment)
-async def payment_invalid(message: Message) -> None:
-    await message.answer("Iltimos, to'lov usulini tanlang 👇", reply_markup=payment_kb())
+async def payment_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("payment_invalid", lang), reply_markup=payment_kb(lang))
 
 
 # ---------- 6. Izoh ----------
 
 
 @router.message(Checkout.comment, F.text)
-async def leave_comment(message: Message, state: FSMContext, db: Database, config: Config) -> None:
-    comment = None if message.text == BTN_SKIP else message.text.strip()[:500]
+async def leave_comment(message: Message, state: FSMContext, db: Database, config: Config, lang: str) -> None:
+    comment = None if message.text in variants("btn_skip") else message.text.strip()[:500]
     await state.update_data(comment=comment)
 
     items, items_total = await available_cart(db, message.from_user.id)
     if not items:
         await state.clear()
         await message.answer(
-            "🛒 Savatingiz bo'sh qoldi. Iltimos, menyudan taom tanlang.",
-            reply_markup=main_kb(message.from_user.id in config.admin_ids),
+            t("cart_became_empty", lang),
+            reply_markup=main_kb(lang, message.from_user.id in config.admin_ids),
         )
         return
 
@@ -205,32 +191,34 @@ async def leave_comment(message: Message, state: FSMContext, db: Database, confi
     }
     await state.set_state(Checkout.confirm)
     await message.answer(
-        "📝 <b>Buyurtmangizni tekshiring:</b>\n\n" + order_details_text(preview, items),
-        reply_markup=confirm_kb(),
+        t("check_order", lang) + "\n\n" + order_details_text(preview, items, lang),
+        reply_markup=confirm_kb(lang),
     )
 
 
 @router.message(Checkout.comment)
-async def comment_invalid(message: Message) -> None:
-    await message.answer("Izohni matn ko'rinishida yozing yoki «⏭ O'tkazib yuborish» ni bosing.")
+async def comment_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("comment_invalid", lang))
 
 
 # ---------- 7. Tasdiqlash ----------
 
 
-@router.message(Checkout.confirm, F.text == BTN_CONFIRM)
-async def confirm_order(message: Message, state: FSMContext, bot: Bot, db: Database, config: Config) -> None:
+@router.message(Checkout.confirm, F.text.in_(variants("btn_confirm")))
+async def confirm_order(
+    message: Message, state: FSMContext, bot: Bot, db: Database, config: Config, lang: str
+) -> None:
     data = await state.get_data()
     await state.clear()  # ikki marta bosilsa, ikkinchi buyurtma yaratilmasin
     user = message.from_user
-    keyboard = main_kb(user.id in config.admin_ids)
+    keyboard = main_kb(lang, user.id in config.admin_ids)
 
     if not is_open_now(config):
-        await message.answer(closed_text(config), reply_markup=keyboard)
+        await message.answer(closed_text(config, lang), reply_markup=keyboard)
         return
     items, items_total = await available_cart(db, user.id)
     if not items:
-        await message.answer("🛒 Savatingiz bo'sh. Iltimos, menyudan taom tanlang.", reply_markup=keyboard)
+        await message.answer(t("cart_became_empty", lang), reply_markup=keyboard)
         return
 
     order_id = await db.create_order(
@@ -251,16 +239,10 @@ async def confirm_order(message: Message, state: FSMContext, bot: Bot, db: Datab
         },
         items,
     )
-    await message.answer(
-        f"🎉 <b>Buyurtmangiz qabul qilindi!</b>\n\n"
-        f"Buyurtma raqami: <b>№{order_id}</b>\n"
-        "Tez orada operatorimiz buyurtmani tasdiqlaydi. "
-        "Holat o'zgarganda sizga xabar beramiz 🔔",
-        reply_markup=keyboard,
-    )
+    await message.answer(t("order_accepted", lang, id=order_id), reply_markup=keyboard)
     await send_order_to_staff(bot, db, config, order_id)
 
 
 @router.message(Checkout.confirm)
-async def confirm_invalid(message: Message) -> None:
-    await message.answer("Buyurtmani tasdiqlang yoki bekor qiling 👇", reply_markup=confirm_kb())
+async def confirm_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("confirm_invalid", lang), reply_markup=confirm_kb(lang))

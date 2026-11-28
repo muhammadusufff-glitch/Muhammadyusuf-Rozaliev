@@ -4,24 +4,25 @@ from aiogram.filters import StateFilter
 from aiogram.types import CallbackQuery, Message
 
 from app.config import Config
-from app.keyboards import main_kb
+from app.keyboards import language_kb, main_kb
+from app.texts import CHOOSE_LANGUAGE, t
 
 router = Router(name="fallback")
 
 
 @router.message(StateFilter(None))
-async def unknown_message(message: Message, config: Config) -> None:
-    await message.answer(
-        "Kerakli bo'limni quyidagi menyudan tanlang 👇",
-        reply_markup=main_kb(message.from_user.id in config.admin_ids),
-    )
+async def unknown_message(message: Message, config: Config, lang: str, user_lang: str | None) -> None:
+    if not user_lang:  # til hali tanlanmagan
+        await message.answer(CHOOSE_LANGUAGE, reply_markup=language_kb())
+        return
+    await message.answer(t("use_menu", lang), reply_markup=main_kb(lang, message.from_user.id in config.admin_ids))
 
 
 @router.message()
-async def unexpected_in_state(message: Message) -> None:
-    await message.answer("Iltimos, so'ralgan ma'lumotni yuboring yoki «❌ Bekor qilish» tugmasini bosing.")
+async def unexpected_in_state(message: Message, lang: str) -> None:
+    await message.answer(t("in_state", lang))
 
 
 @router.callback_query()
-async def stale_button(call: CallbackQuery) -> None:
-    await call.answer("Bu tugma eskirgan. /start ni bosing.", show_alert=True)
+async def stale_button(call: CallbackQuery, lang: str) -> None:
+    await call.answer(t("stale_button", lang), show_alert=True)

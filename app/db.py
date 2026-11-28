@@ -6,8 +6,8 @@ from typing import Any, Iterable
 
 import aiosqlite
 
-from app.country import demo_price
-from app.demo_menu import DEMO_MENU
+from app.country import COUNTRY
+from app.demo_menu import DEMO_MENUS
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name   TEXT,
     username    TEXT,
     phone       TEXT,
+    lang        TEXT,
     created_at  TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -97,7 +98,14 @@ class Database:
         self._conn.row_factory = aiosqlite.Row
         await self._conn.execute("PRAGMA foreign_keys = ON")
         await self._conn.executescript(SCHEMA)
+        await self._migrate()
         await self._conn.commit()
+
+    async def _migrate(self) -> None:
+        """Eski bazalarga yangi ustunlarni qo'shadi."""
+        columns = {row["name"] for row in await self._fetchall("PRAGMA table_info(users)")}
+        if "lang" not in columns:
+            await self.conn.execute("ALTER TABLE users ADD COLUMN lang TEXT")
 
     async def close(self) -> None:
         if self._conn is not None:
@@ -132,10 +140,10 @@ class Database:
     async def seed_demo_menu(self) -> bool:
         if await self._fetchone("SELECT 1 FROM categories LIMIT 1"):
             return False
-        for category, products in DEMO_MENU.items():
+        for category, products in DEMO_MENUS.get(COUNTRY.code, DEMO_MENUS["UZ"]).items():
             category_id = await self.add_category(category)
             for name, description, price in products:
-                await self.add_product(category_id, name, description, demo_price(price))
+                await self.add_product(category_id, name, description, price)
         return True
 
     # ---------- foydalanuvchilar ----------
@@ -154,6 +162,13 @@ class Database:
 
     async def set_user_phone(self, user_id: int, phone: str) -> None:
         await self._execute("UPDATE users SET phone = ? WHERE id = ?", (phone, user_id))
+
+    async def get_user_lang(self, user_id: int) -> str | None:
+        row = await self._fetchone("SELECT lang FROM users WHERE id = ?", (user_id,))
+        return row["lang"] if row else None
+
+    async def set_user_lang(self, user_id: int, lang: str) -> None:
+        await self._execute("UPDATE users SET lang = ? WHERE id = ?", (lang, user_id))
 
     async def get_all_user_ids(self) -> list[int]:
         rows = await self._fetchall("SELECT id FROM users ORDER BY id")
@@ -196,6 +211,9 @@ class Database:
         )
         return int(last_id or 0)
 
+    async def rename_category(self, category_id: int, name: str) -> None:
+        await self._execute("UPDATE categories SET name = ? WHERE id = ?", (name, category_id))
+
     async def delete_category(self, category_id: int) -> None:
         await self._execute("DELETE FROM categories WHERE id = ?", (category_id,))
 
@@ -224,8 +242,10 @@ class Database:
         )
         return int(last_id or 0)
 
-    async def update_product_price(self, product_id: int, price: int) -> None:
-        await self._execute("UPDATE products SET price = ? WHERE id = ?", (price, product_id))
+    async def update_product(self, product_id: int, field: str, value: object) -> None:
+        if field not in {"name", "description", "price", "photo"}:
+            raise ValueError(field)
+        await self._execute(f"UPDATE products SET {field} = ? WHERE id = ?", (value, product_id))
 
     async def toggle_product(self, product_id: int) -> None:
         await self._execute(
