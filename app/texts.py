@@ -72,6 +72,23 @@ _T: dict[str, tuple[str, str, str]] = {
     "ib_open_menu": ("🍽 Menyuni ochish", "🍽 Открыть меню", "🍽 Мәзірді ашу"),
     "ib_cancel_order": ("❌ №{id} ni bekor qilish", "❌ Отменить №{id}", "❌ №{id} тапсырыстан бас тарту"),
     "ib_feedback": ("✍️ Fikr-mulohaza yozish", "✍️ Написать отзыв", "✍️ Пікір жазу"),
+    # ---------- bot profili (BotFather'dagi "About" va "Description" o'rniga avtomatik) ----------
+    "profile_short": (
+        "🍔 {cafe} — donar, burger, pitsa, shashlik va kofe. Yetkazib berish va olib ketish 📲",
+        "🍔 {cafe} — донеры, бургеры, пицца, шашлык и кофе. Доставка и самовывоз 📲",
+        "🍔 {cafe} — дөнер, бургер, пицца, кәуап және кофе. Жеткізу және өзі алып кету 📲",
+    ),
+    "profile_description": (
+        "👋 {cafe} ga xush kelibsiz!\n\n🌯 Donarlar, 🍔 burgerlar, 🍕 pitsa, 🍢 shashlik, ☕️ kofe va desertlar.\n\n"
+        "Bu yerda siz:\n• narxlari bilan menyuni ko'rasiz\n• yetkazib berish yoki olib ketish uchun buyurtma berasiz\n"
+        "• buyurtma holatini kuzatasiz\n\n📍 {address}\n🕒 {hours}\n📞 {phone}\n\n«Start» tugmasini bosing 👇",
+        "👋 Добро пожаловать в {cafe}!\n\n🌯 Донеры, 🍔 бургеры, 🍕 пицца, 🍢 шашлык, ☕️ кофе и десерты.\n\n"
+        "Здесь вы можете:\n• посмотреть меню с ценами\n• заказать доставку или самовывоз\n"
+        "• следить за статусом заказа\n\n📍 {address}\n🕒 {hours}\n📞 {phone}\n\nНажмите «Старт» 👇",
+        "👋 {cafe} ботына қош келдіңіз!\n\n🌯 Дөнерлер, 🍔 бургерлер, 🍕 пицца, 🍢 кәуап, ☕️ кофе және десерттер.\n\n"
+        "Мұнда сіз:\n• бағасы бар мәзірді көресіз\n• жеткізу немесе өзі алып кетуге тапсырыс бересіз\n"
+        "• тапсырыс күйін бақылайсыз\n\n📍 {address}\n🕒 {hours}\n📞 {phone}\n\n«Бастау» батырмасын басыңыз 👇",
+    ),
     # ---------- start, yordam, kafe haqida ----------
     "welcome": (
         "Assalomu alaykum, <b>{name}</b>! 👋\n\n<b>{cafe}</b> botiga xush kelibsiz.\n"

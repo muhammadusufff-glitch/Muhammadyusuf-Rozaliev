@@ -10,14 +10,15 @@ import sys
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramUnauthorizedError
+from aiogram.exceptions import TelegramAPIError, TelegramUnauthorizedError
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import BotCommand
 
-from app.config import ConfigError, load_config, storage_is_temporary
+from app.config import Config, ConfigError, load_config, storage_is_temporary
 from app.db import Database
 from app.handlers import setup
-from app.texts import DEFAULT_LANG
+from app.texts import DEFAULT_LANG, LANG_CODES, t
+from app.utils import work_hours_text
 
 # Telegram'dagi "Menu" tugmasi ro'yxati, foydalanuvchi ilovasi tiliga qarab
 COMMANDS = {
@@ -55,6 +56,27 @@ async def set_commands(bot: Bot) -> None:
     for lang in COMMANDS:  # Telegram ilovasi shu tilda bo'lganlar uchun
         await bot.set_my_commands(build(lang), language_code=lang)
     await bot.set_my_commands(build(DEFAULT_LANG))  # qolgan barcha foydalanuvchilar uchun
+
+
+async def set_profile(bot: Bot, config: Config) -> None:
+    """Bot profilidagi qisqa tavsif va "Bu bot nima qila oladi?" matnini har tilda o'rnatadi."""
+    for lang in LANG_CODES:
+        values = {
+            "cafe": config.cafe_name,
+            "address": config.cafe_address,
+            "phone": config.cafe_phone,
+            "hours": work_hours_text(config, lang),
+        }
+        short = t("profile_short", lang, **values)[:120]
+        description = t("profile_description", lang, **values)[:512]
+        try:
+            await bot.set_my_short_description(short, language_code=lang)
+            await bot.set_my_description(description, language_code=lang)
+            if lang == DEFAULT_LANG:  # boshqa tildagi Telegram foydalanuvchilari uchun
+                await bot.set_my_short_description(short)
+                await bot.set_my_description(description)
+        except TelegramAPIError as exc:
+            logging.warning("Bot profil matnini o'rnatib bo'lmadi (%s): %s", lang, exc)
 
 
 def fatal(message: str) -> None:
@@ -98,6 +120,7 @@ async def main() -> None:
 
     try:
         await set_commands(bot)
+        await set_profile(bot, config)
         await bot.delete_webhook()
         me = await bot.get_me()
         logging.info("Bot ishga tushdi: @%s", me.username)
