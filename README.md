@@ -27,7 +27,35 @@ Python 3.10+ · [aiogram 3](https://docs.aiogram.dev/) · SQLite
   vaqtincha yashirish ("tugadi"), o'chirish — kodga tegmasdan
 - 📢 Barcha foydalanuvchilarga xabar (aksiya, yangilik) yuborish
 
-## O'rnatish
+## 📱 Faqat telefon (iPhone) bilan ishga tushirish — Railway
+
+Bot telefonda "ochiladigan" ilova emas: u doim yoniq turadigan kompyuterda (serverda) ishlashi kerak.
+Mijozlar va siz uni Telegram ichida ishlatasiz. Kompyuter bo'lmasa, [Railway](https://railway.com)
+xizmatidan foydalaning — hammasi iPhone'dagi Safari orqali qilinadi:
+
+1. **Bot tokeni:** Telegram'da @BotFather → `/newbot` → tokenni nusxalang. @userinfobot dan ID raqamingizni oling.
+2. **Railway:** Safari'da railway.com → *Login* → *Login with GitHub*.
+3. *New Project* → *Deploy from GitHub repo* → shu repozitoriyni tanlang.
+4. Paydo bo'lgan servisni bosing → *Variables* → *Raw Editor* ga quyidagini joylang va o'zingiznikiga almashtiring:
+   ```
+   BOT_TOKEN=7123456789:AAH...
+   ADMIN_IDS=123456789
+   CAFE_NAME=Kafe nomi
+   CAFE_PHONE=+998 90 123 45 67
+   CAFE_ADDRESS=Toshkent sh., ...
+   OPEN_TIME=09:00
+   CLOSE_TIME=23:00
+   DELIVERY_PRICE=10000
+   ```
+5. **Disk (Volume) qo'shing** — aks holda menyu va buyurtmalar har qayta ishga tushganda o'chib ketadi:
+   loyiha sahifasida *+ Create* → *Volume* → servisni tanlang → *Mount path*: `/data`.
+6. *Deploy* ni bosing. *Deployments* → *View logs* da `Bot ishga tushdi` yozuvi chiqsa — tayyor.
+   Telegram'da botingizga `/start` yozing.
+
+Railway pullik xizmat: yangi akkauntga boshlash uchun bepul kredit beriladi, keyin oyiga taxminan 5 $
+(Hobby tarifi). Aniq narxlar: [railway.com/pricing](https://railway.com/pricing).
+
+## O'rnatish (kompyuterda)
 
 ### 1. Bot yarating
 Telegram'da [@BotFather](https://t.me/BotFather) ga `/newbot` yozing va tokenni oling.

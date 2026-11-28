@@ -29,6 +29,18 @@ def _parse_float(raw: str) -> float | None:
     return float(raw) if raw else None
 
 
+def _default_db_path() -> str:
+    # Railway'da Volume (disk) ulangan bo'lsa, baza o'sha yerda saqlanadi
+    # va bot qayta ishga tushganda menyu/buyurtmalar o'chib ketmaydi.
+    volume = _get("RAILWAY_VOLUME_MOUNT_PATH")
+    return os.path.join(volume, "kafe.db") if volume else "kafe.db"
+
+
+def storage_is_temporary() -> bool:
+    """Railway'da ishlayapti, lekin disk ulanmagan — baza har deployda yo'qoladi."""
+    return bool(_get("RAILWAY_PROJECT_ID")) and not _get("RAILWAY_VOLUME_MOUNT_PATH") and not _get("DB_PATH")
+
+
 @dataclass(frozen=True)
 class Config:
     bot_token: str
@@ -87,7 +99,7 @@ def load_config() -> Config:
             delivery_price=int(_get("DELIVERY_PRICE", "10000")),
             min_order_amount=int(_get("MIN_ORDER_AMOUNT", "0")),
             timezone=_get("TIMEZONE", "Asia/Tashkent"),
-            db_path=_get("DB_PATH", "kafe.db"),
+            db_path=_get("DB_PATH") or _default_db_path(),
             seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
         )
     except ValueError as exc:

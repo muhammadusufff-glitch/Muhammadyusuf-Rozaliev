@@ -11,7 +11,7 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import BotCommand
 
-from app.config import load_config
+from app.config import load_config, storage_is_temporary
 from app.db import Database
 from app.handlers import setup_routers
 
@@ -40,6 +40,11 @@ async def main() -> None:
     dp = Dispatcher(storage=MemoryStorage(), db=db, config=config)
     dp.include_router(setup_routers())
 
+    if storage_is_temporary():
+        logging.warning(
+            "Railway'da Volume ulanmagan! Menyu va buyurtmalar har qayta ishga tushganda o'chib ketadi. "
+            "Loyihaga Volume qo'shing (Mount path: /data)."
+        )
     if not config.admin_ids:
         logging.warning("ADMIN_IDS ko'rsatilmagan — admin panel hech kimga ochilmaydi")
 
