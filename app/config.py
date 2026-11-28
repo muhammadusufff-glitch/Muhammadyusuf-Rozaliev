@@ -31,16 +31,19 @@ def _parse_float(raw: str) -> float | None:
     return float(raw) if raw else None
 
 
-def _default_db_path() -> str:
+def _db_path() -> str:
     # Railway'da Volume (disk) ulangan bo'lsa, baza o'sha yerda saqlanadi
     # va bot qayta ishga tushganda menyu/buyurtmalar o'chib ketmaydi.
+    path = _get("DB_PATH", "kafe.db")
     volume = _get("RAILWAY_VOLUME_MOUNT_PATH")
-    return os.path.join(volume, "kafe.db") if volume else "kafe.db"
+    if volume and not os.path.isabs(path):
+        return os.path.join(volume, path)
+    return path
 
 
 def storage_is_temporary() -> bool:
     """Railway'da ishlayapti, lekin disk ulanmagan — baza har deployda yo'qoladi."""
-    return bool(_get("RAILWAY_PROJECT_ID")) and not _get("RAILWAY_VOLUME_MOUNT_PATH") and not _get("DB_PATH")
+    return bool(_get("RAILWAY_PROJECT_ID")) and not _get("RAILWAY_VOLUME_MOUNT_PATH")
 
 
 @dataclass(frozen=True)
@@ -101,7 +104,7 @@ def load_config() -> Config:
             delivery_price=int(_get("DELIVERY_PRICE", str(COUNTRY.default_delivery_price))),
             min_order_amount=int(_get("MIN_ORDER_AMOUNT", "0")),
             timezone=_get("TIMEZONE", COUNTRY.timezone),
-            db_path=_get("DB_PATH") or _default_db_path(),
+            db_path=_db_path(),
             seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
         )
     except ValueError as exc:
