@@ -1,4 +1,4 @@
-"""Kafe Telegram boti — ishga tushirish fayli.
+"""Kafe Telegram boti va sayti — ishga tushirish fayli.
 
 python bot.py
 """
@@ -19,6 +19,7 @@ from app.db import Database
 from app.handlers import setup
 from app.texts import DEFAULT_LANG, LANG_CODES, t
 from app.utils import work_hours_text
+from app.web import start_web
 
 # Telegram'dagi "Menu" tugmasi ro'yxati, foydalanuvchi ilovasi tiliga qarab
 COMMANDS = {
@@ -118,16 +119,20 @@ async def main() -> None:
     if not config.admin_ids:
         logging.warning("ADMIN_IDS ko'rsatilmagan — admin panel hech kimga ochilmaydi")
 
+    site = None
     try:
         await set_commands(bot)
         await set_profile(bot, config)
         await bot.delete_webhook()
         me = await bot.get_me()
         logging.info("Bot ishga tushdi: @%s", me.username)
+        site = await start_web(db, config, bot, me.username)  # kafe sayti (web/ papkasi)
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     except TelegramUnauthorizedError:
         fatal("BOT_TOKEN noto'g'ri: Telegram bu tokenni tanimadi. BotFather'dan tokenni qayta nusxalang.")
     finally:
+        if site is not None:
+            await site.cleanup()
         await db.close()
         await bot.session.close()
 

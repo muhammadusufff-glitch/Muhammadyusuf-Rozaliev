@@ -1,8 +1,11 @@
-# ☕️ Kafe uchun Telegram bot
+# ☕️ Kafe uchun Telegram bot va sayt
 
 Mijozlar menyuni ko'rib, savatga taom qo'shib, yetkazib berish yoki olib ketish uchun buyurtma beradigan bot.
 Buyurtmalar kafe xodimlariga (admin yoki guruhga) keladi, xodimlar holatni tugma orqali o'zgartiradi,
 mijoz esa har bir o'zgarish haqida xabar oladi.
+
+Bot bilan birga **kafe sayti** ham ishlaydi: menyu, savat va buyurtma — o'sha bazada.
+Saytdan kelgan buyurtma xodimlarga botdagi buyurtma kabi keladi.
 
 Python 3.10+ · [aiogram 3](https://docs.aiogram.dev/) · SQLite
 
@@ -35,6 +38,33 @@ tugmalari bilan kassir uni boshqa tilga o'giradi. Bot matnlari `app/texts.py` fa
   o'chirish — kodga tegmasdan
 - 📢 Barcha foydalanuvchilarga xabar (aksiya, yangilik) yuborish
 
+## 🌐 Kafe sayti
+
+`python bot.py` ishga tushganda sayt ham ochiladi (kompyuterda: http://localhost:8080).
+Alohida server yoki sozlash kerak emas — sayt botning o'zida ishlaydi.
+
+- 🍽 **Menyu botdan olinadi.** Admin panelda taom qo'shsangiz, narxini o'zgartirsangiz yoki
+  "tugadi" deb yashirsangiz — saytda ham darhol o'zgaradi. Botga yuklangan taom rasmlari saytda ham chiqadi
+  (toifadagi taomlarning yarmidan ko'pida rasm bo'lsa — katta kartalar, aks holda ixcham ro'yxat).
+- 🌐 Uch til: 🇷🇺 ruscha, 🇰🇿 qozoqcha, 🇺🇿 o'zbekcha (mijoz tanlaydi, keyingi safar eslab qoladi).
+- 🛒 Savat (sahifa yopilsa ham saqlanadi), yetkazib berish yoki olib ketish, naqd yoki karta, izoh.
+- 🧾 **Buyurtma xodimlarga botdagidek keladi** — `ORDERS_CHAT_ID` guruhiga yoki adminlarga, mijoz tilida,
+  «🌐 saytdan» belgisi va o'sha holat tugmalari bilan (`Qabul qilish`, `Tayyor`, ...).
+- 🔔 Mijoz buyurtma holatini saytning o'zida kuzatadi: xodim tugmani bosishi bilan sahifada yangilanadi.
+- 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi — mijoz oldindan ogohlantiriladi.
+- 🛡 Narx har doim bazadan hisoblanadi (saytdagi narxni soxtalashtirib bo'lmaydi), bitta manzildan
+  10 daqiqada 5 tadan ortiq buyurtma qabul qilinmaydi (spamdan himoya).
+- 📱 Telefon va kompyuter uchun moslashgan, tungi rejimni qo'llaydi.
+
+Sayt fayllari `web/` papkasida: `index.html` (tuzilishi), `style.css` (ranglar — fayl boshidagi `:root`),
+`app.js` (sayt matnlari uch tilda — fayl boshidagi `I18N`), `img/` (logotip va rasmlar).
+Kafe nomi, telefon, manzil, ish vaqti va yetkazish narxi `.env` dan (botdagi bilan bir xil) olinadi.
+
+**Railway'da saytni internetga chiqarish:** servisni bosing → *Settings* → *Networking* →
+*Generate Domain*. Railway `https://...up.railway.app` manzil beradi — sayt shu yerda.
+O'z domeningiz bo'lsa (masalan `beekfood.kz`), o'sha joyda *Custom Domain* qo'shing va domen
+sozlamalarida Railway ko'rsatgan CNAME yozuvini kiriting.
+
 ## 📱 Faqat telefon (iPhone) bilan ishga tushirish — Railway
 
 Bot telefonda "ochiladigan" ilova emas: u doim yoniq turadigan kompyuterda (serverda) ishlashi kerak.
@@ -62,6 +92,7 @@ xizmatidan foydalaning — hammasi iPhone'dagi Safari orqali qilinadi:
    loyiha sahifasida *+ Create* → *Volume* → servisni tanlang → *Mount path*: `/data`.
 6. *Deploy* ni bosing. *Deployments* → *View logs* da `Bot ishga tushdi` yozuvi chiqsa — tayyor.
    Telegram'da botingizga `/start` yozing.
+7. **Sayt uchun:** *Settings* → *Networking* → *Generate Domain*. Berilgan manzilni oching — kafe sayti.
 
 Railway pullik xizmat: yangi akkauntga boshlash uchun bepul kredit beriladi, keyin oyiga taxminan 5 $
 (Hobby tarifi). Aniq narxlar: [railway.com/pricing](https://railway.com/pricing).
@@ -141,13 +172,15 @@ sudo journalctl -u kafe-bot -f     # loglarni ko'rish
 ## Loyiha tuzilishi
 
 ```
-bot.py                  — ishga tushirish fayli
+bot.py                  — ishga tushirish fayli (bot + sayt)
+web/                    — sayt sahifasi: index.html, style.css, app.js, img/
 app/
   config.py             — .env sozlamalarini o'qish
   db.py                 — SQLite: foydalanuvchilar, menyu, savat, buyurtmalar
   demo_menu.py          — namuna menyu
   keyboards.py          — barcha tugmalar
   orders.py             — buyurtma holatlari, matnlari, xodimlarga xabar
+  web.py                — sayt serveri: menyu, rasmlar, saytdan buyurtma va uning holati
   handlers/
     start.py            — /start, kafe haqida, aloqa, fikr-mulohaza
     menu.py             — menyu va savatga qo'shish
