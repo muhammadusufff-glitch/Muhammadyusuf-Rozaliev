@@ -4,14 +4,17 @@ Buyurtma xodimlarga mijoz buyurtma bergan tilda keladi (ruscha yoki qozoqcha).
 Kartadagi 🇷🇺 / 🇰🇿 / 🇺🇿 tugmalari bilan kassir uni boshqa tilga o'gira oladi.
 Mijozga xabarlar u tanlagan tilda yuboriladi.
 """
+
 from __future__ import annotations
 
+import html
 import logging
+import re
 from typing import Any, Mapping
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
-from aiogram.types import InlineKeyboardMarkup, ReplyParameters
+from aiogram.types import InlineKeyboardMarkup, Message, ReplyParameters
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.callbacks import StaffCB, TranslateCB
@@ -95,7 +98,7 @@ def order_details_text(
             if for_staff:
                 links = (
                     f'<a href="https://maps.google.com/?q={lat},{lon}">Google</a> | '
-                    f'<a href="https://{COUNTRY.yandex_domain}/maps/?pt={lon},{lat}&z=17&l=map">Yandex</a> | '
+                    f'<a href="https://{COUNTRY.yandex_domain}/maps/?pt={lon},{lat}&amp;z=17&amp;l=map">Yandex</a> | '
                     f'<a href="https://2gis.kz/geo/{lon},{lat}">2GIS</a>'
                 )
                 lines.append(t("od_map", lang, v=links))
@@ -173,6 +176,36 @@ def staff_cancel_confirm_kb(order_id: int, lang: str) -> InlineKeyboardMarkup:
 # ---------- yuborish ----------
 
 
+def _plain(text: str) -> str:
+    """HTML belgilarisiz oddiy matn (Telegram HTML'ni qabul qilmasa, zaxira variant)."""
+    return html.unescape(re.sub(r"<[^>]+>", "", text))
+
+
+async def _send_card(bot: Bot, chat_id: int, text: str, markup: InlineKeyboardMarkup) -> Message:
+    try:
+        return await bot.send_message(chat_id, text, reply_markup=markup)
+    except TelegramBadRequest as exc:
+        if "parse" not in str(exc).lower() and "entit" not in str(exc).lower():
+            raise
+        logger.warning("Buyurtma kartasi HTML xatosi (%s) — oddiy matn bilan yuborilmoqda", exc)
+        return await bot.send_message(chat_id, _plain(text), reply_markup=markup, parse_mode=None)
+
+
+async def _edit_card(bot: Bot, chat_id: int, message_id: int, text: str, markup: InlineKeyboardMarkup) -> None:
+    try:
+        await bot.edit_message_text(text=text, chat_id=chat_id, message_id=message_id, reply_markup=markup)
+    except TelegramBadRequest as exc:
+        error = str(exc).lower()
+        if "message is not modified" in error:
+            return
+        if "parse" in error or "entit" in error:
+            await bot.edit_message_text(
+                text=_plain(text), chat_id=chat_id, message_id=message_id, reply_markup=markup, parse_mode=None
+            )
+            return
+        raise
+
+
 async def send_order_card(bot: Bot, db: Database, chat_id: int, order_id: int) -> bool:
     """Buyurtma kartasini (holat va tarjima tugmalari bilan) mijoz tilida bitta chatga yuboradi."""
     order = await db.get_order(order_id)
@@ -181,29 +214,41 @@ async def send_order_card(bot: Bot, db: Database, chat_id: int, order_id: int) -
     items = await db.get_order_items(order_id)
     lang = order_lang(order)
     try:
-        message = await bot.send_message(
-            chat_id, staff_order_text(order, items, lang), reply_markup=staff_order_kb(order, lang)
+        message = await _send_card(bot, chat_id, staff_order_text(order, items, lang), staff_order_kb(order, lang))
+    except TelegramAPIError as exc:
+        logger.error(
+            "❌ Buyurtma №%s chat %s ga YETIB BORMADI: %s (Admin botga /start bosganmi? ADMIN_IDS to'g'ri yozilganmi?)",
+            order_id,
+            chat_id,
+            exc,
         )
-        await db.add_order_message(order_id, chat_id, message.message_id, lang)
-        if order["latitude"] is not None and order["status"] not in (DONE, CANCELLED):
+        return False
+    await db.add_order_message(order_id, chat_id, message.message_id, lang)
+    logger.info("✅ Buyurtma №%s chat %s ga yuborildi", order_id, chat_id)
+    if order["latitude"] is not None and order["status"] not in (DONE, CANCELLED):
+        try:
             await bot.send_location(
                 chat_id,
                 latitude=order["latitude"],
                 longitude=order["longitude"],
                 reply_parameters=ReplyParameters(message_id=message.message_id),
             )
-        return True
-    except TelegramAPIError as exc:
-        logger.warning("Buyurtma #%s ni %s chatga yuborib bo'lmadi: %s", order_id, chat_id, exc)
-        return False
+        except TelegramAPIError as exc:
+            logger.warning("Buyurtma №%s lokatsiyasini yuborib bo'lmadi: %s", order_id, exc)
+    return True
 
 
-async def send_order_to_staff(bot: Bot, db: Database, config: Config, order_id: int) -> None:
+async def send_order_to_staff(bot: Bot, db: Database, config: Config, order_id: int) -> int:
+    """Yangi buyurtmani xodimlarga yuboradi. Nechta chatga yetib borganini qaytaradi."""
     if not config.staff_chat_ids:
-        logger.warning("ADMIN_IDS va ORDERS_CHAT_ID ko'rsatilmagan — buyurtma #%s hech kimga yuborilmadi", order_id)
-        return
+        logger.error(
+            "❌ ADMIN_IDS ham, ORDERS_CHAT_ID ham ko'rsatilmagan — buyurtma №%s hech kimga yuborilmadi", order_id
+        )
+        return 0
+    delivered = 0
     for chat_id in config.staff_chat_ids:
-        await send_order_card(bot, db, chat_id, order_id)
+        delivered += await send_order_card(bot, db, chat_id, order_id)
+    return delivered
 
 
 async def refresh_staff_messages(bot: Bot, db: Database, order_id: int) -> None:
@@ -215,15 +260,13 @@ async def refresh_staff_messages(bot: Bot, db: Database, order_id: int) -> None:
     for ref in await db.get_order_messages(order_id):
         lang = ref["lang"] or order_lang(order)
         try:
-            await bot.edit_message_text(
-                text=staff_order_text(order, items, lang),
-                chat_id=ref["chat_id"],
-                message_id=ref["message_id"],
-                reply_markup=staff_order_kb(order, lang),
+            await _edit_card(
+                bot,
+                ref["chat_id"],
+                ref["message_id"],
+                staff_order_text(order, items, lang),
+                staff_order_kb(order, lang),
             )
-        except TelegramBadRequest as exc:
-            if "message is not modified" not in str(exc):
-                logger.info("Buyurtma xabarini yangilab bo'lmadi: %s", exc)
         except TelegramAPIError as exc:
             logger.info("Buyurtma xabarini yangilab bo'lmadi: %s", exc)
 
@@ -247,15 +290,9 @@ async def translate_order_card(bot: Bot, db: Database, order_id: int, chat_id: i
     items = await db.get_order_items(order_id)
     await db.set_order_message_lang(order_id, chat_id, message_id, lang)
     try:
-        await bot.edit_message_text(
-            text=staff_order_text(order, items, lang),
-            chat_id=chat_id,
-            message_id=message_id,
-            reply_markup=staff_order_kb(order, lang),
-        )
-    except TelegramBadRequest as exc:
-        if "message is not modified" not in str(exc):
-            logger.info("Buyurtmani tarjima qilib bo'lmadi: %s", exc)
+        await _edit_card(bot, chat_id, message_id, staff_order_text(order, items, lang), staff_order_kb(order, lang))
+    except TelegramAPIError as exc:
+        logger.info("Buyurtmani tarjima qilib bo'lmadi: %s", exc)
     return True
 
 

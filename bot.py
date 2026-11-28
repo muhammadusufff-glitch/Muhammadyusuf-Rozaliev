@@ -64,10 +64,15 @@ def fatal(message: str) -> None:
 
 
 async def main() -> None:
+    # Oddiy xabarlar — stdout (Railway'da oq), ogohlantirish va xatolar — stderr (qizil)
+    normal = logging.StreamHandler(sys.stdout)
+    normal.addFilter(lambda record: record.levelno < logging.WARNING)
+    problems = logging.StreamHandler(sys.stderr)
+    problems.setLevel(logging.WARNING)
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(name)s: %(message)s",
-        stream=sys.stdout,  # oddiy xabarlar Railway'da qizil bo'lib chiqmasin
+        handlers=[normal, problems],
     )
     try:
         config = load_config()

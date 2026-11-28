@@ -1,4 +1,5 @@
 """Buyurtma berish: yetkazish turi → manzil → telefon → to'lov → izoh → tasdiqlash."""
+import logging
 from typing import Any
 
 from aiogram import Bot, F, Router
@@ -24,6 +25,7 @@ from app.texts import t, variants
 from app.utils import fmt_price, is_open_now, normalize_phone, now_str, work_hours_text
 
 router = Router(name="checkout")
+logger = logging.getLogger(__name__)
 
 
 async def available_cart(db: Database, user_id: int) -> tuple[list[dict[str, Any]], int]:
@@ -43,6 +45,11 @@ async def start_checkout(
     call: CallbackQuery, state: FSMContext, bot: Bot, db: Database, config: Config, lang: str
 ) -> None:
     if not is_open_now(config):
+        logger.info(
+            "Mijoz %s buyurtma bermoqchi edi, lekin kafe hozir yopiq (OPEN_TIME/CLOSE_TIME: %s)",
+            call.from_user.id,
+            work_hours_text(config, "uz"),
+        )
         await call.answer(closed_text(config, lang), show_alert=True)
         return
     items, total = await available_cart(db, call.from_user.id)
@@ -240,6 +247,7 @@ async def confirm_order(
         },
         items,
     )
+    logger.info("🆕 Yangi buyurtma №%s (mijoz %s, til: %s)", order_id, user.id, lang)
     await message.answer(t("order_accepted", lang, id=order_id), reply_markup=keyboard)
     await send_order_to_staff(bot, db, config, order_id)
 
