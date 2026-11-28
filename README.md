@@ -38,6 +38,7 @@ xizmatidan foydalaning — hammasi iPhone'dagi Safari orqali qilinadi:
 3. *New Project* → *Deploy from GitHub repo* → shu repozitoriyni tanlang.
 4. Paydo bo'lgan servisni bosing → *Variables* → *Raw Editor* ga quyidagini joylang va o'zingiznikiga almashtiring:
    ```
+   COUNTRY=UZ
    BOT_TOKEN=7123456789:AAH...
    ADMIN_IDS=123456789
    CAFE_NAME=Kafe nomi
@@ -47,6 +48,8 @@ xizmatidan foydalaning — hammasi iPhone'dagi Safari orqali qilinadi:
    CLOSE_TIME=23:00
    DELIVERY_PRICE=10000
    ```
+   Kafe Qozog'istonda bo'lsa `COUNTRY=KZ` yozing — narxlar tengeda (₸), telefonlar +7 formatida,
+   vaqt Olmaota bo'yicha bo'ladi (`DELIVERY_PRICE` ham tengeda, masalan `500`).
 5. **Disk (Volume) qo'shing** — aks holda menyu va buyurtmalar har qayta ishga tushganda o'chib ketadi:
    loyiha sahifasida *+ Create* → *Volume* → servisni tanlang → *Mount path*: `/data`.
 6. *Deploy* ni bosing. *Deployments* → *View logs* da `Bot ishga tushdi` yozuvi chiqsa — tayyor.

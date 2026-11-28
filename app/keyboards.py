@@ -12,6 +12,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 from app.callbacks import AdminCB, CartCB, MenuCB, MyOrderCB
+from app.country import COUNTRY
 from app.utils import fmt_price, short
 
 # ---------- pastki menyu tugmalari ----------
@@ -84,7 +85,7 @@ def phone_kb(saved_phone: str | None = None) -> ReplyKeyboardMarkup:
     if saved_phone:
         rows.insert(0, [KeyboardButton(text=saved_phone)])
     rows.append([KeyboardButton(text=BTN_CANCEL)])
-    return _reply(rows, placeholder="+998 90 123 45 67")
+    return _reply(rows, placeholder=COUNTRY.phone_example)
 
 
 def payment_kb() -> ReplyKeyboardMarkup:

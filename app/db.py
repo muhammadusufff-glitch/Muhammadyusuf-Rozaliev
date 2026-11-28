@@ -6,6 +6,7 @@ from typing import Any, Iterable
 
 import aiosqlite
 
+from app.country import demo_price
 from app.demo_menu import DEMO_MENU
 
 SCHEMA = """
@@ -134,7 +135,7 @@ class Database:
         for category, products in DEMO_MENU.items():
             category_id = await self.add_category(category)
             for name, description, price in products:
-                await self.add_product(category_id, name, description, price)
+                await self.add_product(category_id, name, description, demo_price(price))
         return True
 
     # ---------- foydalanuvchilar ----------

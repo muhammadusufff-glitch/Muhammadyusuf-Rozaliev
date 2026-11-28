@@ -7,6 +7,8 @@ from datetime import time
 
 from dotenv import load_dotenv
 
+from app.country import COUNTRY
+
 load_dotenv()
 
 
@@ -90,15 +92,15 @@ def load_config() -> Config:
             admin_ids=_parse_ids(_get("ADMIN_IDS")),
             orders_chat_id=int(orders_chat) if orders_chat else None,
             cafe_name=_get("CAFE_NAME", "Bizning kafe"),
-            cafe_phone=_get("CAFE_PHONE", "+998 90 000 00 00"),
+            cafe_phone=_get("CAFE_PHONE", COUNTRY.phone_example),
             cafe_address=_get("CAFE_ADDRESS", "Toshkent shahri"),
             cafe_latitude=_parse_float(_get("CAFE_LATITUDE")),
             cafe_longitude=_parse_float(_get("CAFE_LONGITUDE")),
             open_time=_parse_time(_get("OPEN_TIME", "09:00")),
             close_time=_parse_time(_get("CLOSE_TIME", "23:00")),
-            delivery_price=int(_get("DELIVERY_PRICE", "10000")),
+            delivery_price=int(_get("DELIVERY_PRICE", str(COUNTRY.default_delivery_price))),
             min_order_amount=int(_get("MIN_ORDER_AMOUNT", "0")),
-            timezone=_get("TIMEZONE", "Asia/Tashkent"),
+            timezone=_get("TIMEZONE", COUNTRY.timezone),
             db_path=_get("DB_PATH") or _default_db_path(),
             seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
         )

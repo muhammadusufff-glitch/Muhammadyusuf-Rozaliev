@@ -7,6 +7,7 @@ from aiogram.types import CallbackQuery, Message
 
 from app.callbacks import CartCB
 from app.config import Config
+from app.country import COUNTRY
 from app.db import Database
 from app.keyboards import (
     BTN_CARD,
@@ -76,7 +77,7 @@ async def choose_delivery(message: Message, state: FSMContext, config: Config) -
     await message.answer(
         f"📍 Yetkazib berish manzilini yuboring (yetkazish narxi: {price}).\n\n"
         "«📍 Joylashuvni yuborish» tugmasini bosing yoki manzilni yozing.\n"
-        "<i>Masalan: Chilonzor 9-kvartal, 12-uy, 34-xonadon</i>",
+        "<i>Masalan: Navoiy ko'chasi, 12-uy, 34-xonadon</i>",
         reply_markup=location_kb(),
     )
 
@@ -126,7 +127,7 @@ async def ask_phone(message: Message, state: FSMContext, db: Database) -> None:
     await state.set_state(Checkout.phone)
     await message.answer(
         "📱 Telefon raqamingizni yuboring.\n\n"
-        "«📱 Raqamni yuborish» tugmasini bosing yoki yozing.\n<i>Masalan: +998 90 123 45 67</i>",
+        f"«📱 Raqamni yuborish» tugmasini bosing yoki yozing.\n<i>Masalan: {COUNTRY.phone_example}</i>",
         reply_markup=phone_kb(user["phone"] if user else None),
     )
 
@@ -141,7 +142,7 @@ async def phone_contact(message: Message, state: FSMContext, db: Database) -> No
 async def phone_text(message: Message, state: FSMContext, db: Database) -> None:
     phone = normalize_phone(message.text)
     if not phone:
-        await message.answer("❗️ Raqam noto'g'ri ko'rinishda. Masalan: <b>+998901234567</b>")
+        await message.answer(f"❗️ Raqam noto'g'ri ko'rinishda. Masalan: <b>{COUNTRY.phone_example}</b>")
         return
     await save_phone(message, state, db, phone)
 

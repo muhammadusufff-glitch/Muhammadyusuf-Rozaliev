@@ -11,6 +11,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.callbacks import StaffCB
 from app.config import Config
+from app.country import COUNTRY
 from app.db import Database
 from app.utils import escape, fmt_price, user_link
 
@@ -85,7 +86,7 @@ def order_details_text(order: Mapping[str, Any], items: list[Mapping[str, Any]],
             if for_staff:
                 lines.append(
                     f'🗺 Xarita: <a href="https://maps.google.com/?q={lat},{lon}">Google</a> | '
-                    f'<a href="https://yandex.uz/maps/?pt={lon},{lat}&z=17&l=map">Yandex</a>'
+                    f'<a href="https://{COUNTRY.yandex_domain}/maps/?pt={lon},{lat}&z=17&l=map">Yandex</a>'
                 )
             else:
                 lines.append("📍 Manzil: lokatsiya yuborildi")

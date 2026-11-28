@@ -11,6 +11,7 @@ from aiogram.types import CallbackQuery, Message
 
 from app.callbacks import AdminCB
 from app.config import Config
+from app.country import COUNTRY
 from app.db import Database
 from app.filters import IsAdmin
 from app.keyboards import (
@@ -266,14 +267,14 @@ async def add_product_description(message: Message, state: FSMContext) -> None:
     description = "" if message.text == BTN_SKIP else message.text.strip()[:500]
     await state.update_data(description=description)
     await state.set_state(AddProduct.price)
-    await message.answer("3/4. 💰 Narxini so'mda yozing.\n<i>Masalan: 35000</i>", reply_markup=cancel_kb())
+    await message.answer(f"3/4. 💰 Narxini yozing ({COUNTRY.currency}), faqat raqam bilan.\n<i>Masalan: {COUNTRY.price_example}</i>", reply_markup=cancel_kb())
 
 
 @router.message(AddProduct.price, F.text)
 async def add_product_price(message: Message, state: FSMContext) -> None:
     price = parse_price(message.text)
     if price is None:
-        await message.answer("❗️ Narx noto'g'ri. Faqat raqam yozing, masalan: <b>35000</b>")
+        await message.answer(f"❗️ Narx noto'g'ri. Faqat raqam yozing, masalan: <b>{COUNTRY.price_example}</b>")
         return
     await state.update_data(price=price)
     await state.set_state(AddProduct.photo)
@@ -353,7 +354,7 @@ async def edit_price_start(call: CallbackQuery, callback_data: AdminCB, state: F
 async def edit_price_finish(message: Message, state: FSMContext, db: Database) -> None:
     price = parse_price(message.text)
     if price is None:
-        await message.answer("❗️ Narx noto'g'ri. Faqat raqam yozing, masalan: <b>35000</b>")
+        await message.answer(f"❗️ Narx noto'g'ri. Faqat raqam yozing, masalan: <b>{COUNTRY.price_example}</b>")
         return
     data = await state.get_data()
     await state.clear()

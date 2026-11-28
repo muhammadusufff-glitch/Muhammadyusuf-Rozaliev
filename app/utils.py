@@ -10,6 +10,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
 from app.config import Config
+from app.country import COUNTRY
 
 
 def escape(text: str) -> str:
@@ -18,8 +19,8 @@ def escape(text: str) -> str:
 
 
 def fmt_price(amount: int) -> str:
-    """45000 -> "45 000 so'm" """
-    return f"{amount:,}".replace(",", " ") + " so'm"
+    """45000 -> "45 000 so'm" (Qozog'istonda: "2 500 ₸")"""
+    return f"{amount:,}".replace(",", " ") + " " + COUNTRY.currency
 
 
 def now_local(config: Config) -> datetime:
@@ -42,21 +43,30 @@ def is_open_now(config: Config, now: datetime | None = None) -> bool:
 
 
 def normalize_phone(raw: str) -> str | None:
-    """Foydalanuvchi yozgan raqamni +998XXXXXXXXX ko'rinishiga keltiradi."""
+    """Foydalanuvchi yozgan raqamni xalqaro ko'rinishga keltiradi.
+
+    O'zbekiston: 90 123 45 67 / 998901234567 -> +998901234567
+    Qozog'iston: 8 701 123 45 67 / 701 123 45 67 -> +77011234567
+    """
     raw = raw.strip()
     digits = re.sub(r"\D", "", raw)
-    if len(digits) == 9:  # 901234567
-        return "+998" + digits
-    if len(digits) == 12 and digits.startswith("998"):
+    code, local = COUNTRY.phone_code, COUNTRY.phone_local_digits
+    if raw.startswith("+") and 10 <= len(digits) <= 15:  # xalqaro formatda yozilgan
         return "+" + digits
-    if raw.startswith("+") and 10 <= len(digits) <= 15:  # chet el raqami
+    if len(digits) == local:
+        return "+" + code + digits
+    if len(digits) == len(code) + local and digits.startswith(code):
         return "+" + digits
+    trunk = COUNTRY.phone_trunk_prefix
+    if trunk and len(digits) == len(trunk) + local and digits.startswith(trunk):
+        return "+" + code + digits[len(trunk):]
     return None
 
 
 def parse_price(raw: str) -> int | None:
-    digits = re.sub(r"[\s'`,._]", "", raw.lower().replace("so'm", "").replace("som", ""))
-    if not digits.isdigit():
+    """ "35 000 so'm" -> 35000, "2500₸" -> 2500"""
+    digits = re.sub(r"\D", "", raw)
+    if not digits:
         return None
     value = int(digits)
     return value if 0 < value <= 100_000_000 else None
