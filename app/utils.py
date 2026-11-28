@@ -35,7 +35,10 @@ def now_str(config: Config) -> str:
 def work_hours_text(config: Config, lang: str) -> str:
     if config.always_open:
         return t("hours_always", lang)
-    return t("hours", lang, open=f"{config.open_time:%H:%M}", close=f"{config.close_time:%H:%M}")
+    close = f"{config.close_time:%H:%M}"
+    if close == "00:00":  # yarim tun — odamlarga "24:00" tushunarliroq
+        close = "24:00"
+    return t("hours", lang, open=f"{config.open_time:%H:%M}", close=close)
 
 
 def is_open_now(config: Config, now: datetime | None = None) -> bool:
