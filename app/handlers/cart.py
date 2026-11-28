@@ -7,7 +7,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from app.callbacks import CartCB
 from app.db import Database
 from app.keyboards import cart_kb, empty_cart_kb
-from app.texts import t, variants
+from app.texts import localized, t, variants
 from app.utils import escape, fmt_price, show
 
 router = Router(name="cart")
@@ -21,7 +21,7 @@ async def build_cart(db: Database, user_id: int, lang: str) -> tuple[str, Inline
     lines = [t("cart_title", lang), ""]
     total = 0
     for i, item in enumerate(items, 1):
-        name = escape(item["name"])
+        name = escape(localized(item, "name", lang))
         if item["is_available"]:
             subtotal = item["price"] * item["quantity"]
             total += subtotal

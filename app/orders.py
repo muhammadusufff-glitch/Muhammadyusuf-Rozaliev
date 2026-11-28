@@ -1,7 +1,8 @@
 """Buyurtma holatlari, matnlari va xodimlarga/mijozga xabar yuborish.
 
-Har bir xabar qabul qiluvchining tilida yuboriladi: mijozga — u tanlagan tilda,
-adminga — admin tanlagan tilda, guruhga — standart tilda.
+Buyurtma xodimlarga mijoz buyurtma bergan tilda keladi (ruscha yoki qozoqcha).
+Kartadagi 🇷🇺 / 🇰🇿 / 🇺🇿 tugmalari bilan kassir uni boshqa tilga o'gira oladi.
+Mijozga xabarlar u tanlagan tilda yuboriladi.
 """
 from __future__ import annotations
 
@@ -13,11 +14,11 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.types import InlineKeyboardMarkup, ReplyParameters
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from app.callbacks import StaffCB
+from app.callbacks import StaffCB, TranslateCB
 from app.config import Config
 from app.country import COUNTRY
 from app.db import Database
-from app.texts import DEFAULT_LANG, t
+from app.texts import DEFAULT_LANG, LANG_CODES, LANGUAGES, TRANSLATE_LABELS, localized, t
 from app.utils import escape, fmt_price, user_link
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,11 @@ def payment_title(payment: str, lang: str) -> str:
     return t("btn_cash" if payment == "cash" else "btn_card", lang)
 
 
+def order_lang(order: Mapping[str, Any]) -> str:
+    """Mijoz buyurtma bergan til — xodimlarga karta shu tilda boradi."""
+    return order.get("lang") or DEFAULT_LANG
+
+
 async def chat_lang(db: Database, chat_id: int) -> str:
     """Shaxsiy chat uchun foydalanuvchi tanlagan til, guruh uchun standart til."""
     if chat_id > 0:
@@ -68,9 +74,10 @@ async def chat_lang(db: Database, chat_id: int) -> str:
 # ---------- matnlar ----------
 
 
-def items_text(items: list[Mapping[str, Any]]) -> str:
+def items_text(items: list[Mapping[str, Any]], lang: str) -> str:
     return "\n".join(
-        f"{i}. {escape(item['name'])} × {item['quantity']} = {fmt_price(item['price'] * item['quantity'])}"
+        f"{i}. {escape(localized(item, 'name', lang))} × {item['quantity']} = "
+        f"{fmt_price(item['price'] * item['quantity'])}"
         for i, item in enumerate(items, 1)
     )
 
@@ -98,7 +105,7 @@ def order_details_text(
     lines.append(t("od_payment", lang, v=payment_title(order["payment"], lang)))
     if order.get("comment"):
         lines.append(t("od_comment", lang, v=escape(order["comment"])))
-    lines += ["", t("od_items", lang), items_text(items), ""]
+    lines += ["", t("od_items", lang), items_text(items, lang), ""]
     lines.append(t("od_items_total", lang, v=fmt_price(order["items_total"])))
     if is_delivery:
         lines.append(t("od_delivery", lang, v=fmt_price(order["delivery_price"])))
@@ -114,6 +121,7 @@ def staff_order_text(order: Mapping[str, Any], items: list[Mapping[str, Any]], l
         f"{t('staff_order_title', lang, id=order['id'])}\n"
         f"🕒 {order['created_at'][:16]}\n"
         f"{t('staff_customer', lang, v=customer)}\n"
+        f"{t('staff_customer_lang', lang, v=LANGUAGES[order_lang(order)])}\n"
         f"{order_details_text(order, items, lang, for_staff=True)}\n\n"
         f"{t('staff_status', lang, v=status_title(order['status'], lang))}"
     )
@@ -139,14 +147,16 @@ def customer_status_text(order: Mapping[str, Any], config: Config, lang: str) ->
 # ---------- xodim tugmalari ----------
 
 
-def staff_order_kb(order: Mapping[str, Any], lang: str) -> InlineKeyboardMarkup | None:
-    statuses = next_statuses(order)
-    if not statuses:
-        return None
+def staff_order_kb(order: Mapping[str, Any], lang: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
+    statuses = next_statuses(order)
     for status in statuses:
         builder.button(text=t(f"act_{status}", lang), callback_data=StaffCB(order_id=order["id"], status=status))
-    builder.adjust(2)
+    # Tarjima: kartani boshqa tilda ko'rsatish
+    others = [code for code in LANG_CODES if code != lang]
+    for code in others:
+        builder.button(text=TRANSLATE_LABELS[code], callback_data=TranslateCB(order_id=order["id"], lang=code))
+    builder.adjust(*([2] if statuses else []), len(others))
     return builder.as_markup()
 
 
@@ -164,17 +174,17 @@ def staff_cancel_confirm_kb(order_id: int, lang: str) -> InlineKeyboardMarkup:
 
 
 async def send_order_card(bot: Bot, db: Database, chat_id: int, order_id: int) -> bool:
-    """Buyurtma kartasini (holat tugmalari bilan) bitta chatga yuboradi."""
+    """Buyurtma kartasini (holat va tarjima tugmalari bilan) mijoz tilida bitta chatga yuboradi."""
     order = await db.get_order(order_id)
     if not order:
         return False
     items = await db.get_order_items(order_id)
-    lang = await chat_lang(db, chat_id)
+    lang = order_lang(order)
     try:
         message = await bot.send_message(
             chat_id, staff_order_text(order, items, lang), reply_markup=staff_order_kb(order, lang)
         )
-        await db.add_order_message(order_id, chat_id, message.message_id)
+        await db.add_order_message(order_id, chat_id, message.message_id, lang)
         if order["latitude"] is not None and order["status"] not in (DONE, CANCELLED):
             await bot.send_location(
                 chat_id,
@@ -203,7 +213,7 @@ async def refresh_staff_messages(bot: Bot, db: Database, order_id: int) -> None:
         return
     items = await db.get_order_items(order_id)
     for ref in await db.get_order_messages(order_id):
-        lang = await chat_lang(db, ref["chat_id"])
+        lang = ref["lang"] or order_lang(order)
         try:
             await bot.edit_message_text(
                 text=staff_order_text(order, items, lang),
@@ -229,10 +239,29 @@ async def notify_customer(bot: Bot, db: Database, config: Config, order: Mapping
         logger.info("Mijoz %s ga xabar yuborib bo'lmadi: %s", order["user_id"], exc)
 
 
-async def notify_staff(bot: Bot, db: Database, config: Config, key: str, **kwargs: Any) -> None:
-    """Xodimlarga `key` matnini har birining o'z tilida yuboradi."""
+async def translate_order_card(bot: Bot, db: Database, order_id: int, chat_id: int, message_id: int, lang: str) -> bool:
+    """Kassir tugmani bosganda buyurtma kartasini boshqa tilga o'giradi."""
+    order = await db.get_order(order_id)
+    if not order:
+        return False
+    items = await db.get_order_items(order_id)
+    await db.set_order_message_lang(order_id, chat_id, message_id, lang)
+    try:
+        await bot.edit_message_text(
+            text=staff_order_text(order, items, lang),
+            chat_id=chat_id,
+            message_id=message_id,
+            reply_markup=staff_order_kb(order, lang),
+        )
+    except TelegramBadRequest as exc:
+        if "message is not modified" not in str(exc):
+            logger.info("Buyurtmani tarjima qilib bo'lmadi: %s", exc)
+    return True
+
+
+async def notify_staff(bot: Bot, config: Config, key: str, lang: str, **kwargs: Any) -> None:
+    """Xodimlarga mijoz bilan bog'liq xabarni (fikr, bekor qilish) mijoz tilida yuboradi."""
     for chat_id in config.staff_chat_ids:
-        lang = await chat_lang(db, chat_id)
         try:
             await bot.send_message(chat_id, t(key, lang, **kwargs))
         except TelegramAPIError as exc:

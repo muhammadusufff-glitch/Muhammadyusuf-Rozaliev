@@ -1,4 +1,5 @@
 """Admin panel: statistika, menyuni boshqarish, faol buyurtmalar, xabar tarqatish."""
+
 import asyncio
 import logging
 from typing import Any, Mapping
@@ -29,7 +30,7 @@ from app.keyboards import (
 )
 from app.orders import order_total, send_order_card, status_title
 from app.states import AddCategory, AddProduct, Broadcast, EditProduct, RenameCategory
-from app.texts import t, variants
+from app.texts import DEFAULT_LANG, FLAGS, LANG_CODES, LANGUAGES, field_for, localized, t, variants
 from app.utils import escape, fmt_price, now_local, parse_price, show
 
 logger = logging.getLogger(__name__)
@@ -41,19 +42,30 @@ router.callback_query.filter(IsAdmin())
 SKIP = variants("btn_skip")
 
 
+def translation_langs() -> list[str]:
+    """Yangi taom/kategoriya qo'shishda qaysi tillardagi nomini so'rash kerak (asosiy tildan tashqari)."""
+    return [code for code in COUNTRY.languages if code != DEFAULT_LANG]
+
+
+def names_block(row: Mapping[str, Any], field: str) -> list[str]:
+    """Nom/tavsifni har bir tilda ko'rsatadi: 🇷🇺 ... / 🇰🇿 ... / 🇺🇿 ..."""
+    return [f"{FLAGS[code]} {escape(row.get(field_for(field, code)) or '—')}" for code in LANG_CODES]
+
+
 def admin_product_text(product: Mapping[str, Any], category_name: str, lang: str) -> str:
-    text = f"<b>{escape(product['name'])}</b>\n"
-    if product["description"]:
-        text += f"{escape(product['description'])}\n"
+    lines = [f"<b>{escape(product['name'])}</b>", "", *names_block(product, "name")]
+    if any(product.get(field_for("description", code)) for code in LANG_CODES):
+        lines += ["", *[f"📝 {line}" for line in names_block(product, "description")]]
     status = t("prod_in_menu" if product["is_available"] else "prod_hidden", lang)
-    return (
-        text
-        + "\n"
-        + t("prod_card_cat", lang, v=escape(category_name))
-        + "\n"
-        + t("price_line", lang, price=fmt_price(product["price"]))
-        + f"\n📌 {status}"
-    )
+    lines += [
+        "",
+        t("prod_card_cat", lang, v=escape(category_name)),
+        t("price_line", lang, price=fmt_price(product["price"])),
+        f"📌 {status}",
+        "",
+        f"<i>{t('adm_edit_hint', lang)}</i>",
+    ]
+    return "\n".join(lines)
 
 
 async def show_product_card(call: CallbackQuery, db: Database, product_id: int, lang: str) -> None:
@@ -93,7 +105,7 @@ async def show_category_products(call: CallbackQuery, db: Database, category_id:
         await show_categories(call, db, lang)
         return
     products = await db.list_products(category_id, only_available=False)
-    text = f"📂 <b>{escape(category['name'])}</b>\n\n"
+    text = f"📂 <b>{escape(category['name'])}</b>\n" + "\n".join(names_block(category, "name")) + "\n\n"
     text += t("cat_products_count", lang, n=len(products)) if products else t("cat_no_products", lang)
     await show(call, text, admin_products_kb(products, category_id, lang))
 
@@ -198,10 +210,32 @@ async def add_category_start(call: CallbackQuery, state: FSMContext, bot: Bot, l
 
 @router.message(AddCategory.name, F.text)
 async def add_category_name(message: Message, state: FSMContext, db: Database, lang: str) -> None:
-    name = message.text.strip()[:40]
-    await db.add_category(name)
+    await state.update_data(name=message.text.strip()[:40], translations={}, queue=translation_langs())
+    await next_category_step(message, state, db, lang)
+
+
+@router.message(AddCategory.translation, F.text)
+async def add_category_translation(message: Message, state: FSMContext, db: Database, lang: str) -> None:
+    data = await state.get_data()
+    code, *rest = data["queue"]
+    translations = dict(data["translations"])
+    if message.text not in SKIP:
+        translations[f"name_{code}"] = message.text.strip()[:40]
+    await state.update_data(queue=rest, translations=translations)
+    await next_category_step(message, state, db, lang)
+
+
+async def next_category_step(message: Message, state: FSMContext, db: Database, lang: str) -> None:
+    data = await state.get_data()
+    if data["queue"]:  # yana bir tildagi nomini so'raymiz
+        await state.set_state(AddCategory.translation)
+        await message.answer(
+            t("ask_name_tr", lang, language=LANGUAGES[data["queue"][0]]), reply_markup=skip_cancel_kb(lang)
+        )
+        return
     await state.clear()
-    await message.answer(t("cat_added", lang, name=escape(name)), reply_markup=main_kb(lang, True))
+    await db.add_category(data["name"], data["translations"])
+    await message.answer(t("cat_added", lang, name=escape(data["name"])), reply_markup=main_kb(lang, True))
     await message.answer(t("cat_added_hint", lang), reply_markup=admin_panel_kb(lang))
 
 
@@ -221,7 +255,7 @@ async def manage_category(
     await call.answer()
 
 
-@router.callback_query(AdminCB.filter(F.action == "ren_cat"))
+@router.callback_query(AdminCB.filter(F.action.in_({f"ren_cat_{code}" for code in LANG_CODES})))
 async def rename_category_start(
     call: CallbackQuery, callback_data: AdminCB, state: FSMContext, bot: Bot, db: Database, lang: str
 ) -> None:
@@ -229,19 +263,25 @@ async def rename_category_start(
     if not category:
         await call.answer(t("cat_not_found", lang), show_alert=True)
         return
+    code = callback_data.action.removeprefix("ren_cat_")
+    field = field_for("name", code)
     await state.set_state(RenameCategory.name)
-    await state.update_data(category_id=category["id"])
-    await bot.send_message(
-        call.from_user.id, t("ask_cat_new_name", lang, name=escape(category["name"])), reply_markup=cancel_kb(lang)
-    )
+    await state.update_data(category_id=category["id"], field=field)
+    prompt = f"{LANGUAGES[code]}\n\n" + t("ask_cat_new_name", lang, name=escape(localized(category, "name", code)))
+    keyboard = cancel_kb(lang) if field == "name" else skip_cancel_kb(lang)  # tarjimani o'chirish mumkin
+    await bot.send_message(call.from_user.id, prompt, reply_markup=keyboard)
     await call.answer()
 
 
 @router.message(RenameCategory.name, F.text)
 async def rename_category_finish(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     data = await state.get_data()
+    if data["field"] == "name" and message.text in SKIP:
+        await message.answer(t("text_expected", lang))
+        return
     await state.clear()
-    await db.rename_category(data["category_id"], message.text.strip()[:40])
+    value = None if message.text in SKIP else message.text.strip()[:40]
+    await db.rename_category(data["category_id"], data["field"], value)
     await message.answer(t("saved", lang), reply_markup=main_kb(lang, True))
     await message.answer(t("adm_panel", lang), reply_markup=admin_panel_kb(lang))
 
@@ -300,7 +340,29 @@ async def add_product_category(
 
 @router.message(AddProduct.name, F.text)
 async def add_product_name(message: Message, state: FSMContext, lang: str) -> None:
-    await state.update_data(name=message.text.strip()[:60])
+    await state.update_data(name=message.text.strip()[:60], translations={}, queue=translation_langs())
+    await next_product_name_step(message, state, lang)
+
+
+@router.message(AddProduct.translation, F.text)
+async def add_product_translation(message: Message, state: FSMContext, lang: str) -> None:
+    data = await state.get_data()
+    code, *rest = data["queue"]
+    translations = dict(data["translations"])
+    if message.text not in SKIP:
+        translations[f"name_{code}"] = message.text.strip()[:60]
+    await state.update_data(queue=rest, translations=translations)
+    await next_product_name_step(message, state, lang)
+
+
+async def next_product_name_step(message: Message, state: FSMContext, lang: str) -> None:
+    data = await state.get_data()
+    if data["queue"]:
+        await state.set_state(AddProduct.translation)
+        await message.answer(
+            t("ask_name_tr", lang, language=LANGUAGES[data["queue"][0]]), reply_markup=skip_cancel_kb(lang)
+        )
+        return
     await state.set_state(AddProduct.description)
     await message.answer(t("ask_prod_desc", lang), reply_markup=skip_cancel_kb(lang))
 
@@ -341,16 +403,16 @@ async def add_product_photo_invalid(message: Message, lang: str) -> None:
     await message.answer(t("photo_invalid", lang))
 
 
-async def finish_add_product(
-    message: Message, state: FSMContext, db: Database, lang: str, photo: str | None
-) -> None:
+async def finish_add_product(message: Message, state: FSMContext, db: Database, lang: str, photo: str | None) -> None:
     data = await state.get_data()
     await state.clear()
     category = await db.get_category(data["category_id"])
     if not category:
         await message.answer(t("cat_gone", lang), reply_markup=main_kb(lang, True))
         return
-    product_id = await db.add_product(category["id"], data["name"], data["description"], data["price"], photo)
+    product_id = await db.add_product(
+        category["id"], data["name"], data["description"], data["price"], photo, translations=data["translations"]
+    )
     await message.answer(t("prod_added", lang), reply_markup=main_kb(lang, True))
     await send_product_card(message, db, product_id, lang)
 
@@ -380,13 +442,24 @@ async def toggle_product(call: CallbackQuery, callback_data: AdminCB, db: Databa
 
 EDIT_PROMPTS = {
     "price": "ask_new_price",
+    "photo": "ask_new_photo",
     "name": "ask_new_name",
     "description": "ask_new_desc",
-    "photo": "ask_new_photo",
 }
+# e_price, e_photo, e_name_ru, e_name_kk, e_name_uz, e_description_ru, ...
+EDIT_ACTIONS = {"e_price", "e_photo"} | {f"e_{kind}_{code}" for kind in ("name", "description") for code in LANG_CODES}
 
 
-@router.callback_query(AdminCB.filter(F.action.in_({f"e_{field}" for field in EDIT_PROMPTS})))
+def parse_edit_action(action: str) -> tuple[str, str | None]:
+    """ "e_name_kk" -> ("name", "kk"); "e_price" -> ("price", None)"""
+    rest = action.removeprefix("e_")
+    if rest in ("price", "photo"):
+        return rest, None
+    kind, code = rest.rsplit("_", 1)
+    return kind, code
+
+
+@router.callback_query(AdminCB.filter(F.action.in_(EDIT_ACTIONS)))
 async def edit_product_start(
     call: CallbackQuery, callback_data: AdminCB, state: FSMContext, bot: Bot, db: Database, lang: str
 ) -> None:
@@ -394,27 +467,38 @@ async def edit_product_start(
     if not product:
         await call.answer(t("prod_not_found", lang), show_alert=True)
         return
-    field = callback_data.action[2:]
+    kind, code = parse_edit_action(callback_data.action)
+    field = field_for(kind, code) if code else kind
     await state.set_state(EditProduct.value)
-    await state.update_data(product_id=product["id"], field=field)
-    prompt = t(EDIT_PROMPTS[field], lang, name=escape(product["name"]), price=fmt_price(product["price"]))
-    keyboard = skip_cancel_kb(lang) if field in ("description", "photo") else cancel_kb(lang)
-    await bot.send_message(call.from_user.id, prompt, reply_markup=keyboard)
+    await state.update_data(product_id=product["id"], kind=kind, field=field)
+    prompt = t(
+        EDIT_PROMPTS[kind],
+        lang,
+        name=escape(localized(product, "name", code or lang)),
+        price=fmt_price(product["price"]),
+    )
+    if code:
+        prompt = f"{LANGUAGES[code]}\n\n{prompt}"
+    can_skip = kind in ("photo", "description") or (kind == "name" and field != "name")
+    await bot.send_message(
+        call.from_user.id, prompt, reply_markup=skip_cancel_kb(lang) if can_skip else cancel_kb(lang)
+    )
     await call.answer()
 
 
 @router.message(EditProduct.value)
 async def edit_product_finish(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     data = await state.get_data()
-    field, product_id = data["field"], data["product_id"]
+    kind, field, product_id = data["kind"], data["field"], data["product_id"]
     skipped = message.text in SKIP if message.text else False
+    is_translation = field != kind  # name_kk, description_uz ...
 
-    if field == "price":
+    if kind == "price":
         value = parse_price(message.text or "")
         if value is None:
             await message.answer(t("price_bad", lang, example=COUNTRY.price_example))
             return
-    elif field == "photo":
+    elif kind == "photo":
         if message.photo:
             value = message.photo[-1].file_id
         elif skipped:
@@ -423,13 +507,14 @@ async def edit_product_finish(message: Message, state: FSMContext, db: Database,
             await message.answer(t("photo_invalid", lang))
             return
     else:  # name yoki description
-        if not message.text:
+        if not message.text or (skipped and kind == "name" and not is_translation):
             await message.answer(t("text_expected", lang))
             return
-        if field == "name":
-            value = message.text.strip()[:60]
+        limit = 60 if kind == "name" else 500
+        if skipped:  # tarjimani yoki tavsifni olib tashlash
+            value = None if is_translation else ""
         else:
-            value = "" if skipped else message.text.strip()[:500]
+            value = message.text.strip()[:limit]
 
     await state.clear()
     if not await db.get_product(product_id):

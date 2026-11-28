@@ -8,8 +8,8 @@ from app.callbacks import MyOrderCB
 from app.config import Config
 from app.db import Database
 from app.keyboards import my_orders_kb
-from app.orders import CANCELLED, NEW, notify_staff, order_total, refresh_staff_messages, status_title
-from app.texts import t, variants
+from app.orders import CANCELLED, NEW, notify_staff, order_lang, order_total, refresh_staff_messages, status_title
+from app.texts import localized, t, variants
 from app.utils import escape, fmt_price, show
 
 router = Router(name="orders")
@@ -23,7 +23,7 @@ async def build_my_orders(db: Database, user_id: int, lang: str) -> tuple[str, I
     lines = [t("my_orders_title", lang), ""]
     for order in orders:
         items = await db.get_order_items(order["id"])
-        names = ", ".join(f"{escape(item['name'])} × {item['quantity']}" for item in items)
+        names = ", ".join(f"{escape(localized(item, 'name', lang))} × {item['quantity']}" for item in items)
         lines.append(
             f"<b>№{order['id']}</b> · {order['created_at'][:16]}\n"
             f"{names}\n"
@@ -53,7 +53,7 @@ async def cancel_my_order(
     else:
         await call.answer(t("order_cancelled_alert", lang, id=order["id"]))
         await refresh_staff_messages(bot, db, order["id"])
-        await notify_staff(bot, db, config, "staff_customer_cancelled", id=order["id"])
+        await notify_staff(bot, config, "staff_customer_cancelled", order_lang(order), id=order["id"])
 
     text, markup = await build_my_orders(db, call.from_user.id, lang)
     await show(call, text, markup)

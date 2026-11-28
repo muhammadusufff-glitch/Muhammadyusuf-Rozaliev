@@ -16,10 +16,12 @@ class Feedback(StatesGroup):
 
 class AddCategory(StatesGroup):
     name = State()
+    translation = State()  # boshqa tillardagi nomi
 
 
 class AddProduct(StatesGroup):
     name = State()
+    translation = State()  # boshqa tillardagi nomi
     description = State()
     price = State()
     photo = State()

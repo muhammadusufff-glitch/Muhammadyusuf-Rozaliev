@@ -23,7 +23,7 @@ class Country:
     default_delivery_price: int
     yandex_domain: str
     default_lang: str  # mijoz til tanlamaguncha ishlatiladigan til
-    languages: tuple[str, ...]  # til tanlash tugmalari tartibi
+    languages: tuple[str, ...]  # mijozlar tanlay oladigan tillar (admin — hammasini)
 
 
 COUNTRIES = {
@@ -39,7 +39,7 @@ COUNTRIES = {
         default_delivery_price=10000,
         yandex_domain="yandex.uz",
         default_lang="uz",
-        languages=("uz", "ru", "kk"),
+        languages=("uz", "ru"),
     ),
     "KZ": Country(
         code="KZ",
@@ -53,7 +53,7 @@ COUNTRIES = {
         default_delivery_price=500,
         yandex_domain="yandex.kz",
         default_lang="ru",
-        languages=("ru", "kk", "uz"),
+        languages=("ru", "kk"),
     ),
 }
 

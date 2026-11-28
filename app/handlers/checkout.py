@@ -235,6 +235,7 @@ async def confirm_order(
             "comment": data.get("comment"),
             "items_total": items_total,
             "delivery_price": config.delivery_price if data["delivery_type"] == DELIVERY else 0,
+            "lang": lang,  # xodimlarga buyurtma shu tilda boradi
             "created_at": now_str(config),
         },
         items,

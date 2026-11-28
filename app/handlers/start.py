@@ -10,7 +10,7 @@ from app.db import Database
 from app.keyboards import cancel_kb, feedback_kb, language_kb, main_kb
 from app.orders import notify_staff
 from app.states import Feedback
-from app.texts import CHOOSE_LANGUAGE, DEFAULT_LANG, LANGUAGES, t, variants
+from app.texts import DEFAULT_LANG, LANGUAGES, choose_language_text, language_choices, t, variants
 from app.utils import escape, fmt_price, safe_edit_text, user_link, work_hours_text
 
 router = Router(name="start")
@@ -32,24 +32,27 @@ async def cmd_start(
     user = message.from_user
     await db.upsert_user(user.id, user.full_name, user.username)
     if not user_lang:  # birinchi marta — avval til tanlanadi
-        await message.answer(CHOOSE_LANGUAGE, reply_markup=language_kb())
+        is_admin = user.id in config.admin_ids
+        await message.answer(choose_language_text(is_admin), reply_markup=language_kb(is_admin))
         return
     await send_welcome(bot, user, user_lang, config)
 
 
 @router.message(Command("lang"))
 @router.message(F.text.in_(variants("btn_lang")))
-async def change_language(message: Message, state: FSMContext, db: Database) -> None:
+async def change_language(message: Message, state: FSMContext, db: Database, config: Config) -> None:
     await state.clear()
     user = message.from_user
     await db.upsert_user(user.id, user.full_name, user.username)
-    await message.answer(CHOOSE_LANGUAGE, reply_markup=language_kb())
+    is_admin = user.id in config.admin_ids
+    await message.answer(choose_language_text(is_admin), reply_markup=language_kb(is_admin))
 
 
 @router.callback_query(LangCB.filter())
 async def set_language(call: CallbackQuery, callback_data: LangCB, bot: Bot, db: Database, config: Config) -> None:
-    code = callback_data.code if callback_data.code in LANGUAGES else DEFAULT_LANG
     user = call.from_user
+    allowed = language_choices(user.id in config.admin_ids)
+    code = callback_data.code if callback_data.code in allowed else DEFAULT_LANG
     await db.upsert_user(user.id, user.full_name, user.username)
     await db.set_user_lang(user.id, code)
     await call.answer(LANGUAGES[code])
@@ -119,7 +122,7 @@ async def feedback_receive(
     sender = user_link(user.id, user.full_name)
     if user.username:
         sender += f" (@{escape(user.username)})"
-    await notify_staff(bot, db, config, "staff_feedback", sender=sender, text=escape(message.text))
+    await notify_staff(bot, config, "staff_feedback", lang, sender=sender, text=escape(message.text))
     await message.answer(t("feedback_thanks", lang), reply_markup=main_kb(lang, user.id in config.admin_ids))
 
 

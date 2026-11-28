@@ -7,7 +7,8 @@ from typing import Any, Iterable
 import aiosqlite
 
 from app.country import COUNTRY
-from app.demo_menu import DEMO_MENUS
+from app.demo_menu import MENUS
+from app.texts import DEFAULT_LANG, LANG_CODES
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -22,6 +23,9 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS categories (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     name      TEXT NOT NULL,
+    name_ru   TEXT,
+    name_kk   TEXT,
+    name_uz   TEXT,
     position  INTEGER NOT NULL DEFAULT 0
 );
 
@@ -29,7 +33,13 @@ CREATE TABLE IF NOT EXISTS products (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     category_id   INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
     name          TEXT NOT NULL,
+    name_ru       TEXT,
+    name_kk       TEXT,
+    name_uz       TEXT,
     description   TEXT NOT NULL DEFAULT '',
+    description_ru TEXT,
+    description_kk TEXT,
+    description_uz TEXT,
     price         INTEGER NOT NULL,
     photo         TEXT,
     is_available  INTEGER NOT NULL DEFAULT 1
@@ -57,6 +67,7 @@ CREATE TABLE IF NOT EXISTS orders (
     items_total     INTEGER NOT NULL,
     delivery_price  INTEGER NOT NULL DEFAULT 0,
     status          TEXT NOT NULL DEFAULT 'new',
+    lang            TEXT,
     created_at      TEXT NOT NULL
 );
 
@@ -64,6 +75,9 @@ CREATE TABLE IF NOT EXISTS order_items (
     order_id    INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     product_id  INTEGER,
     name        TEXT NOT NULL,
+    name_ru     TEXT,
+    name_kk     TEXT,
+    name_uz     TEXT,
     price       INTEGER NOT NULL,
     quantity    INTEGER NOT NULL
 );
@@ -73,6 +87,7 @@ CREATE TABLE IF NOT EXISTS order_messages (
     order_id    INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     chat_id     INTEGER NOT NULL,
     message_id  INTEGER NOT NULL,
+    lang        TEXT,
     PRIMARY KEY (chat_id, message_id)
 );
 
@@ -81,6 +96,18 @@ CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
 """
 
 MAX_QUANTITY = 99
+
+# Tarjima ustunlari: name_ru, name_kk, name_uz ... (asosiy til `name` ustunida)
+NAME_COLUMNS = tuple(f"name_{code}" for code in LANG_CODES)
+DESCRIPTION_COLUMNS = tuple(f"description_{code}" for code in LANG_CODES)
+NEW_COLUMNS = {
+    "users": ("lang",),
+    "categories": NAME_COLUMNS,
+    "products": NAME_COLUMNS + DESCRIPTION_COLUMNS,
+    "orders": ("lang",),
+    "order_items": NAME_COLUMNS,
+    "order_messages": ("lang",),
+}
 FINISHED_STATUSES = ("done", "cancelled")
 
 
@@ -103,9 +130,11 @@ class Database:
 
     async def _migrate(self) -> None:
         """Eski bazalarga yangi ustunlarni qo'shadi."""
-        columns = {row["name"] for row in await self._fetchall("PRAGMA table_info(users)")}
-        if "lang" not in columns:
-            await self.conn.execute("ALTER TABLE users ADD COLUMN lang TEXT")
+        for table, wanted in NEW_COLUMNS.items():
+            columns = {row["name"] for row in await self._fetchall(f"PRAGMA table_info({table})")}
+            for column in wanted:
+                if column not in columns:
+                    await self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
 
     async def close(self) -> None:
         if self._conn is not None:
@@ -140,10 +169,15 @@ class Database:
     async def seed_demo_menu(self) -> bool:
         if await self._fetchone("SELECT 1 FROM categories LIMIT 1"):
             return False
-        for category, products in DEMO_MENUS.get(COUNTRY.code, DEMO_MENUS["UZ"]).items():
-            category_id = await self.add_category(category)
-            for name, description, price in products:
-                await self.add_product(category_id, name, description, price)
+        for category in MENUS.get(COUNTRY.code, MENUS["UZ"]):
+            name, translations = _split_translations(category.names, "name")
+            category_id = await self.add_category(name, translations)
+            for item in category.items:
+                name, translations = _split_translations(item.names, "name")
+                description, desc_translations = _split_translations(item.descriptions, "description")
+                await self.add_product(
+                    category_id, name, description, item.price, translations={**translations, **desc_translations}
+                )
         return True
 
     # ---------- foydalanuvchilar ----------
@@ -201,18 +235,22 @@ class Database:
     async def get_category(self, category_id: int) -> dict[str, Any] | None:
         return await self._fetchone("SELECT * FROM categories WHERE id = ?", (category_id,))
 
-    async def add_category(self, name: str) -> int:
+    async def add_category(self, name: str, translations: dict[str, str] | None = None) -> int:
+        translations = _clean(translations, NAME_COLUMNS)
+        columns = ["name", *translations]
         _, last_id = await self._execute(
-            """
-            INSERT INTO categories (name, position)
-            VALUES (?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories))
+            f"""
+            INSERT INTO categories ({", ".join(columns)}, position)
+            VALUES ({", ".join("?" for _ in columns)}, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories))
             """,
-            (name,),
+            (name, *translations.values()),
         )
         return int(last_id or 0)
 
-    async def rename_category(self, category_id: int, name: str) -> None:
-        await self._execute("UPDATE categories SET name = ? WHERE id = ?", (name, category_id))
+    async def rename_category(self, category_id: int, field: str, value: str | None) -> None:
+        if field not in ("name", *NAME_COLUMNS):
+            raise ValueError(field)
+        await self._execute(f"UPDATE categories SET {field} = ? WHERE id = ?", (value, category_id))
 
     async def delete_category(self, category_id: int) -> None:
         await self._execute("DELETE FROM categories WHERE id = ?", (category_id,))
@@ -235,15 +273,18 @@ class Database:
         description: str,
         price: int,
         photo: str | None = None,
+        translations: dict[str, str] | None = None,
     ) -> int:
+        translations = _clean(translations, NAME_COLUMNS + DESCRIPTION_COLUMNS)
+        columns = ["category_id", "name", "description", "price", "photo", *translations]
         _, last_id = await self._execute(
-            "INSERT INTO products (category_id, name, description, price, photo) VALUES (?, ?, ?, ?, ?)",
-            (category_id, name, description, price, photo),
+            f"INSERT INTO products ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)})",
+            (category_id, name, description, price, photo, *translations.values()),
         )
         return int(last_id or 0)
 
     async def update_product(self, product_id: int, field: str, value: object) -> None:
-        if field not in {"name", "description", "price", "photo"}:
+        if field not in {"name", "description", "price", "photo", *NAME_COLUMNS, *DESCRIPTION_COLUMNS}:
             raise ValueError(field)
         await self._execute(f"UPDATE products SET {field} = ? WHERE id = ?", (value, product_id))
 
@@ -260,7 +301,8 @@ class Database:
     async def get_cart(self, user_id: int) -> list[dict[str, Any]]:
         return await self._fetchall(
             """
-            SELECT p.id AS product_id, p.name, p.price, p.is_available, c.quantity
+            SELECT p.id AS product_id, p.name, p.name_ru, p.name_kk, p.name_uz,
+                   p.price, p.is_available, c.quantity
             FROM cart c JOIN products p ON p.id = c.product_id
             WHERE c.user_id = ?
             ORDER BY c.rowid
@@ -302,8 +344,8 @@ class Database:
                     """
                     INSERT INTO orders (
                         user_id, customer_name, username, delivery_type, address, latitude,
-                        longitude, phone, payment, comment, items_total, delivery_price, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        longitude, phone, payment, comment, items_total, delivery_price, lang, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order["user_id"],
@@ -318,14 +360,27 @@ class Database:
                         order.get("comment"),
                         order["items_total"],
                         order["delivery_price"],
+                        order.get("lang"),
                         order["created_at"],
                     ),
                 )
                 order_id = int(cursor.lastrowid or 0)
                 await self.conn.executemany(
-                    "INSERT INTO order_items (order_id, product_id, name, price, quantity) VALUES (?, ?, ?, ?, ?)",
+                    """
+                    INSERT INTO order_items (order_id, product_id, name, name_ru, name_kk, name_uz, price, quantity)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
                     [
-                        (order_id, item["product_id"], item["name"], item["price"], item["quantity"])
+                        (
+                            order_id,
+                            item["product_id"],
+                            item["name"],
+                            item.get("name_ru"),
+                            item.get("name_kk"),
+                            item.get("name_uz"),
+                            item["price"],
+                            item["quantity"],
+                        )
                         for item in items
                     ],
                 )
@@ -362,15 +417,31 @@ class Database:
             "SELECT * FROM orders WHERE status NOT IN (?, ?) ORDER BY id", FINISHED_STATUSES
         )
 
-    async def add_order_message(self, order_id: int, chat_id: int, message_id: int) -> None:
+    async def add_order_message(self, order_id: int, chat_id: int, message_id: int, lang: str) -> None:
         await self._execute(
-            "INSERT OR IGNORE INTO order_messages (order_id, chat_id, message_id) VALUES (?, ?, ?)",
-            (order_id, chat_id, message_id),
+            "INSERT OR IGNORE INTO order_messages (order_id, chat_id, message_id, lang) VALUES (?, ?, ?, ?)",
+            (order_id, chat_id, message_id, lang),
         )
 
     async def get_order_messages(self, order_id: int) -> list[dict[str, Any]]:
         return await self._fetchall(
-            "SELECT chat_id, message_id FROM order_messages WHERE order_id = ?", (order_id,)
+            "SELECT chat_id, message_id, lang FROM order_messages WHERE order_id = ?", (order_id,)
+        )
+
+    async def get_order_message_lang(self, chat_id: int, message_id: int) -> str | None:
+        row = await self._fetchone(
+            "SELECT lang FROM order_messages WHERE chat_id = ? AND message_id = ?", (chat_id, message_id)
+        )
+        return row["lang"] if row else None
+
+    async def set_order_message_lang(self, order_id: int, chat_id: int, message_id: int, lang: str) -> None:
+        """Kassir buyurtmani boshqa tilga o'girganda, keyingi yangilanishlar ham shu tilda bo'ladi."""
+        await self._execute(
+            """
+            INSERT INTO order_messages (order_id, chat_id, message_id, lang) VALUES (?, ?, ?, ?)
+            ON CONFLICT(chat_id, message_id) DO UPDATE SET lang = excluded.lang
+            """,
+            (order_id, chat_id, message_id, lang),
         )
 
     # ---------- statistika ----------
@@ -395,3 +466,15 @@ class Database:
             """,
             (since, limit),
         )
+
+
+def _clean(translations: dict[str, str] | None, allowed: tuple[str, ...]) -> dict[str, str]:
+    return {key: value for key, value in (translations or {}).items() if key in allowed and value}
+
+
+def _split_translations(values: dict[str, str], field: str) -> tuple[str, dict[str, str]]:
+    """{"ru": .., "kk": ..} -> (asosiy tildagi qiymat, {"name_kk": ..})"""
+    if not values:
+        return "", {}
+    base = values.get(DEFAULT_LANG) or next(iter(values.values()))
+    return base, {f"{field}_{code}": value for code, value in values.items() if code != DEFAULT_LANG}

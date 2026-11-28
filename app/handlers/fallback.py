@@ -5,7 +5,7 @@ from aiogram.types import CallbackQuery, Message
 
 from app.config import Config
 from app.keyboards import language_kb, main_kb
-from app.texts import CHOOSE_LANGUAGE, t
+from app.texts import choose_language_text, t
 
 router = Router(name="fallback")
 
@@ -13,7 +13,8 @@ router = Router(name="fallback")
 @router.message(StateFilter(None))
 async def unknown_message(message: Message, config: Config, lang: str, user_lang: str | None) -> None:
     if not user_lang:  # til hali tanlanmagan
-        await message.answer(CHOOSE_LANGUAGE, reply_markup=language_kb())
+        is_admin = message.from_user.id in config.admin_ids
+        await message.answer(choose_language_text(is_admin), reply_markup=language_kb(is_admin))
         return
     await message.answer(t("use_menu", lang), reply_markup=main_kb(lang, message.from_user.id in config.admin_ids))
 

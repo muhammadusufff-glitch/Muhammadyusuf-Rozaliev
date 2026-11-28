@@ -34,3 +34,10 @@ class AdminCB(CallbackData, prefix="adm"):
 
 class LangCB(CallbackData, prefix="lang"):
     code: str
+
+
+class TranslateCB(CallbackData, prefix="tr"):
+    """Kassir buyurtma kartasini boshqa tilga o'girishi."""
+
+    order_id: int
+    lang: str

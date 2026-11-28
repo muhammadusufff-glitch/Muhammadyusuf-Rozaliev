@@ -10,16 +10,17 @@ from aiogram.types import CallbackQuery, Message
 from app.callbacks import MenuCB
 from app.db import MAX_QUANTITY, Database
 from app.keyboards import after_add_kb, categories_kb, product_kb, products_kb
-from app.texts import t, variants
+from app.texts import localized, t, variants
 from app.utils import escape, fmt_price, show
 
 router = Router(name="menu")
 
 
 def product_text(product: Mapping[str, Any], lang: str) -> str:
-    text = f"<b>{escape(product['name'])}</b>\n\n"
-    if product["description"]:
-        text += f"{escape(product['description'])}\n\n"
+    text = f"<b>{escape(localized(product, 'name', lang))}</b>\n\n"
+    description = localized(product, "description", lang)
+    if description:
+        text += f"{escape(description)}\n\n"
     return text + t("price_line", lang, price=fmt_price(product["price"]))
 
 
@@ -53,7 +54,7 @@ async def open_category(call: CallbackQuery, callback_data: MenuCB, db: Database
         return
     await show(
         call,
-        t("choose_product", lang, cat=escape(category["name"])),
+        t("choose_product", lang, cat=escape(localized(category, "name", lang))),
         products_kb(products, category["id"], lang),
     )
     await call.answer()
@@ -97,7 +98,8 @@ async def add_to_cart(call: CallbackQuery, callback_data: MenuCB, db: Database, 
         return
     qty = max(1, min(callback_data.qty, MAX_QUANTITY))
     await db.add_to_cart(call.from_user.id, product["id"], qty)
-    await call.answer(t("added_alert", lang, name=product["name"], qty=qty))
+    name = localized(product, "name", lang)
+    await call.answer(t("added_alert", lang, name=name, qty=qty))
 
     products = await db.list_products(callback_data.cid)
     if not products:  # kategoriya bo'shab qolgan bo'lsa
@@ -106,7 +108,7 @@ async def add_to_cart(call: CallbackQuery, callback_data: MenuCB, db: Database, 
         return
     await show(
         call,
-        t("added_text", lang, name=escape(product["name"]), qty=qty),
+        t("added_text", lang, name=escape(name), qty=qty),
         after_add_kb(products, callback_data.cid, lang),
     )
 

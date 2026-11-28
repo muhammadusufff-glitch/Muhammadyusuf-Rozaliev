@@ -13,7 +13,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 from app.callbacks import AdminCB, CartCB, LangCB, MenuCB, MyOrderCB
 from app.country import COUNTRY
-from app.texts import LANGUAGES, t
+from app.texts import FLAGS, LANG_CODES, LANGUAGES, language_choices, localized, t
 from app.utils import fmt_price, short
 
 # ---------- pastki (reply) klaviaturalar ----------
@@ -74,9 +74,9 @@ def confirm_kb(lang: str) -> ReplyKeyboardMarkup:
     return _reply([[_btn("btn_confirm", lang)], [_btn("btn_cancel", lang)]])
 
 
-def language_kb() -> InlineKeyboardMarkup:
+def language_kb(is_admin: bool = False) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
-    for code in COUNTRY.languages:
+    for code in language_choices(is_admin):
         builder.button(text=LANGUAGES[code], callback_data=LangCB(code=code))
     builder.adjust(1)
     return builder.as_markup()
@@ -92,7 +92,9 @@ def _inline(text: str, callback_data: Any) -> InlineKeyboardButton:
 def categories_kb(categories: list[Mapping[str, Any]], lang: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for category in categories:
-        builder.button(text=category["name"], callback_data=MenuCB(action="cat", cid=category["id"]))
+        builder.button(
+            text=localized(category, "name", lang), callback_data=MenuCB(action="cat", cid=category["id"])
+        )
     builder.adjust(2)
     builder.row(_inline(t("btn_cart", lang), CartCB(action="show")))
     return builder.as_markup()
@@ -102,7 +104,7 @@ def products_kb(products: list[Mapping[str, Any]], category_id: int, lang: str) 
     builder = InlineKeyboardBuilder()
     for product in products:
         builder.button(
-            text=f"{product['name']} · {fmt_price(product['price'])}",
+            text=f"{localized(product, 'name', lang)} · {fmt_price(product['price'])}",
             callback_data=MenuCB(action="prod", cid=category_id, pid=product["id"]),
         )
     builder.adjust(1)
@@ -142,7 +144,7 @@ def cart_kb(items: list[Mapping[str, Any]], lang: str) -> InlineKeyboardMarkup:
     for item in items:
         builder.button(text="➖", callback_data=CartCB(action="dec", pid=item["product_id"]))
         builder.button(
-            text=f"{short(item['name'], 18)} × {item['quantity']}",
+            text=f"{short(localized(item, 'name', lang), 18)} × {item['quantity']}",
             callback_data=CartCB(action="noop"),
         )
         builder.button(text="➕", callback_data=CartCB(action="inc", pid=item["product_id"]))
@@ -227,10 +229,13 @@ def admin_products_kb(products: list[Mapping[str, Any]], category_id: int, lang:
             callback_data=AdminCB(action="m_prod", id=product["id"]),
         )
     builder.button(text=t("adm_add_prod", lang), callback_data=AdminCB(action="add_prod_cat", id=category_id))
-    builder.button(text=t("adm_rename", lang), callback_data=AdminCB(action="ren_cat", id=category_id))
+    for code in LANG_CODES:
+        builder.button(
+            text=f"{t('adm_rename', lang)} {FLAGS[code]}", callback_data=AdminCB(action=f"ren_cat_{code}", id=category_id)
+        )
     builder.button(text=t("adm_del_cat", lang), callback_data=AdminCB(action="del_cat", id=category_id))
     builder.button(text=t("ib_back", lang), callback_data=AdminCB(action="products"))
-    builder.adjust(*([1] * len(products)), 1, 1, 1, 1)
+    builder.adjust(*([1] * len(products)), 1, len(LANG_CODES), 1, 1)
     return builder.as_markup()
 
 
@@ -242,12 +247,14 @@ def admin_product_kb(product: Mapping[str, Any], lang: str) -> InlineKeyboardMar
         callback_data=AdminCB(action="toggle", id=pid),
     )
     builder.button(text=t("adm_price", lang), callback_data=AdminCB(action="e_price", id=pid))
-    builder.button(text=t("adm_rename", lang), callback_data=AdminCB(action="e_name", id=pid))
-    builder.button(text=t("adm_desc", lang), callback_data=AdminCB(action="e_description", id=pid))
     builder.button(text=t("adm_photo", lang), callback_data=AdminCB(action="e_photo", id=pid))
+    for code in LANG_CODES:  # nomini har bir tilda o'zgartirish
+        builder.button(text=f"✏️ {FLAGS[code]}", callback_data=AdminCB(action=f"e_name_{code}", id=pid))
+    for code in LANG_CODES:  # tavsifini har bir tilda o'zgartirish
+        builder.button(text=f"📝 {FLAGS[code]}", callback_data=AdminCB(action=f"e_description_{code}", id=pid))
     builder.button(text=t("adm_delete", lang), callback_data=AdminCB(action="del_prod", id=pid))
     builder.button(text=t("ib_back", lang), callback_data=AdminCB(action="m_cat", id=product["category_id"]))
-    builder.adjust(1, 2, 2, 1, 1)
+    builder.adjust(1, 2, len(LANG_CODES), len(LANG_CODES), 1, 1)
     return builder.as_markup()
 
 

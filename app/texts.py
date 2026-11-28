@@ -5,11 +5,41 @@ Matnni o'zgartirmoqchi bo'lsangiz, shu fayldagi kerakli qatorni tahrirlang.
 """
 from __future__ import annotations
 
+from typing import Any, Mapping
+
 from app.country import COUNTRY
 
+LANG_CODES = ("ru", "kk", "uz")
 LANGUAGES = {"ru": "🇷🇺 Русский", "kk": "🇰🇿 Қазақша", "uz": "🇺🇿 O'zbekcha"}
+FLAGS = {"ru": "🇷🇺", "kk": "🇰🇿", "uz": "🇺🇿"}
+TRANSLATE_LABELS = {"ru": "🇷🇺 Рус", "kk": "🇰🇿 Қаз", "uz": "🇺🇿 O'zb"}
+LANG_PROMPTS = {"ru": "🌐 Выберите язык", "kk": "🌐 Тілді таңдаңыз", "uz": "🌐 Tilni tanlang"}
 DEFAULT_LANG = COUNTRY.default_lang
-CHOOSE_LANGUAGE = "🌐 Выберите язык\n🌐 Тілді таңдаңыз\n🌐 Tilni tanlang"
+
+
+def language_choices(is_admin: bool) -> tuple[str, ...]:
+    """Mijozlarga faqat mamlakat tillari (KZ: ruscha, qozoqcha); adminga barcha tillar."""
+    if not is_admin:
+        return COUNTRY.languages
+    return COUNTRY.languages + tuple(code for code in LANG_CODES if code not in COUNTRY.languages)
+
+
+def choose_language_text(is_admin: bool) -> str:
+    return "\n".join(LANG_PROMPTS[code] for code in language_choices(is_admin))
+
+
+def localized(row: Mapping[str, Any], field: str, lang: str) -> str:
+    """Taom/kategoriya nomini kerakli tilda oladi; tarjima bo'lmasa — asosiy tildagisi."""
+    if lang != DEFAULT_LANG:
+        value = row.get(f"{field}_{lang}")
+        if value:
+            return value
+    return row.get(field) or ""
+
+
+def field_for(field: str, lang: str) -> str:
+    """("name", "kk") -> "name_kk"; asosiy til uchun shunchaki "name"."""
+    return field if lang == DEFAULT_LANG else f"{field}_{lang}"
 
 _INDEX = {"uz": 0, "ru": 1, "kk": 2}
 
@@ -285,6 +315,7 @@ _T: dict[str, tuple[str, str, str]] = {
     "od_delivery": ("Yetkazib berish: {v}", "Доставка: {v}", "Жеткізу: {v}"),
     "staff_order_title": ("🧾 <b>Buyurtma №{id}</b>", "🧾 <b>Заказ №{id}</b>", "🧾 <b>Тапсырыс №{id}</b>"),
     "staff_customer": ("👤 Mijoz: {v}", "👤 Клиент: {v}", "👤 Клиент: {v}"),
+    "staff_customer_lang": ("🌐 Mijoz tili: {v}", "🌐 Язык клиента: {v}", "🌐 Клиент тілі: {v}"),
     "staff_status": ("📌 Holat: <b>{v}</b>", "📌 Статус: <b>{v}</b>", "📌 Күйі: <b>{v}</b>"),
     "staff_customer_cancelled": (
         "❌ Mijoz buyurtma <b>№{id}</b> ni bekor qildi.",
@@ -399,7 +430,12 @@ _T: dict[str, tuple[str, str, str]] = {
     "adm_add_cat": ("➕ Kategoriya qo'shish", "➕ Добавить категорию", "➕ Санат қосу"),
     "adm_broadcast": ("📢 Xabar yuborish", "📢 Рассылка", "📢 Хабарлама тарату"),
     "adm_del_cat": ("🗑 Kategoriyani o'chirish", "🗑 Удалить категорию", "🗑 Санатты жою"),
-    "adm_rename": ("✏️ Nomini o'zgartirish", "✏️ Изменить название", "✏️ Атауын өзгерту"),
+    "adm_rename": ("✏️ Nomi", "✏️ Название", "✏️ Атауы"),
+    "adm_edit_hint": (
+        "✏️ — nomini, 📝 — tavsifini o'zgartirish (bayroqcha — qaysi tilda)",
+        "✏️ — изменить название, 📝 — описание (флаг — на каком языке)",
+        "✏️ — атауын, 📝 — сипаттамасын өзгерту (жалауша — қай тілде)",
+    ),
     "adm_hide": ("🚫 Menyudan yashirish", "🚫 Скрыть из меню", "🚫 Мәзірден жасыру"),
     "adm_show": ("✅ Menyuga qaytarish", "✅ Вернуть в меню", "✅ Мәзірге қайтару"),
     "adm_price": ("💰 Narxni o'zgartirish", "💰 Изменить цену", "💰 Бағасын өзгерту"),
@@ -483,19 +519,24 @@ _T: dict[str, tuple[str, str, str]] = {
         "➕ Тағам қай санатқа қосылады?",
     ),
     "ask_prod_name": (
-        "📂 {cat}\n\n1/4. Taom nomini yozing:",
-        "📂 {cat}\n\n1/4. Напишите название блюда:",
-        "📂 {cat}\n\n1/4. Тағамның атауын жазыңыз:",
+        "📂 {cat}\n\nTaom nomini yozing:",
+        "📂 {cat}\n\nНапишите название блюда:",
+        "📂 {cat}\n\nТағамның атауын жазыңыз:",
+    ),
+    "ask_name_tr": (
+        "{language} — shu tildagi nomini yozing yoki «⏭ O'tkazib yuborish» ni bosing:",
+        "{language} — напишите название на этом языке или нажмите «⏭ Пропустить»:",
+        "{language} — осы тілдегі атауын жазыңыз немесе «⏭ Өткізіп жіберу» басыңыз:",
     ),
     "ask_prod_desc": (
-        "2/4. Taom tavsifini yozing (tarkibi, hajmi) yoki o'tkazib yuboring:",
-        "2/4. Напишите описание блюда (состав, объём) или пропустите:",
-        "2/4. Тағамның сипаттамасын жазыңыз (құрамы, көлемі) немесе өткізіп жіберіңіз:",
+        "Taom tavsifini yozing (tarkibi, hajmi) yoki o'tkazib yuboring:",
+        "Напишите описание блюда (состав, объём) или пропустите:",
+        "Тағамның сипаттамасын жазыңыз (құрамы, көлемі) немесе өткізіп жіберіңіз:",
     ),
     "ask_prod_price": (
-        "3/4. 💰 Narxini yozing ({cur}), faqat raqam bilan.\n<i>Masalan: {example}</i>",
-        "3/4. 💰 Укажите цену ({cur}), только цифрами.\n<i>Например: {example}</i>",
-        "3/4. 💰 Бағасын жазыңыз ({cur}), тек сандармен.\n<i>Мысалы: {example}</i>",
+        "💰 Narxini yozing ({cur}), faqat raqam bilan.\n<i>Masalan: {example}</i>",
+        "💰 Укажите цену ({cur}), только цифрами.\n<i>Например: {example}</i>",
+        "💰 Бағасын жазыңыз ({cur}), тек сандармен.\n<i>Мысалы: {example}</i>",
     ),
     "price_bad": (
         "❗️ Narx noto'g'ri. Faqat raqam yozing, masalan: <b>{example}</b>",
@@ -503,9 +544,9 @@ _T: dict[str, tuple[str, str, str]] = {
         "❗️ Баға қате. Тек сан жазыңыз, мысалы: <b>{example}</b>",
     ),
     "ask_prod_photo": (
-        "4/4. 📷 Taom rasmini yuboring yoki o'tkazib yuboring:",
-        "4/4. 📷 Отправьте фото блюда или пропустите:",
-        "4/4. 📷 Тағамның суретін жіберіңіз немесе өткізіп жіберіңіз:",
+        "📷 Taom rasmini yuboring yoki o'tkazib yuboring:",
+        "📷 Отправьте фото блюда или пропустите:",
+        "📷 Тағамның суретін жіберіңіз немесе өткізіп жіберіңіз:",
     ),
     "photo_invalid": (
         "Iltimos, rasm yuboring yoki «⏭ O'tkazib yuborish» ni bosing.",

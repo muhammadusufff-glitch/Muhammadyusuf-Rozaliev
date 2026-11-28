@@ -8,9 +8,11 @@ Python 3.10+ · [aiogram 3](https://docs.aiogram.dev/) · SQLite
 
 ## Imkoniyatlar
 
-**Tillar:** 🇷🇺 ruscha, 🇰🇿 qozoqcha, 🇺🇿 o'zbekcha. Mijoz `/start` bosganda tilni tanlaydi,
-keyin butun bot o'sha tilda ishlaydi (tilni «🌐 Til» tugmasi yoki `/lang` bilan almashtirish mumkin).
-Matnlar `app/texts.py` faylida.
+**Tillar.** Mijoz `/start` bosganda tilni tanlaydi: Qozog'istonda 🇷🇺 ruscha yoki 🇰🇿 qozoqcha
+(O'zbekistonda — o'zbekcha yoki ruscha). Butun bot, menyudagi taom nomlari ham, o'sha tilda chiqadi.
+Admin o'zi uchun 🇺🇿 o'zbekchani ham tanlay oladi. Tilni «🌐 Язык» tugmasi yoki `/lang` bilan almashtirish mumkin.
+Buyurtma xodimlarga **mijoz buyurtma bergan tilda** keladi; kartadagi 🇷🇺 Рус · 🇰🇿 Қаз · 🇺🇿 O'zb
+tugmalari bilan kassir uni boshqa tilga o'giradi. Bot matnlari `app/texts.py` faylida.
 
 **Mijoz uchun**
 - 🍽 Kategoriyalar bo'yicha menyu, taom rasmi, tavsifi va narxi
@@ -97,7 +99,9 @@ Qolgan sozlamalar (ish vaqti, yetkazish narxi, minimal buyurtma, xarita koordina
 ```bash
 python bot.py
 ```
-Birinchi ishga tushishda namuna menyu (shaurma, burger, pitsa, salatlar, tortlar, kofe, ichimliklar) qo'shiladi.
+Birinchi ishga tushishda menyu qo'shiladi: `COUNTRY=KZ` bo'lsa — BEEK FOOD menyusi (donerlar, fastfud, pitsa,
+salatlar, italyan taomlari, shashliklar, setlar, kofe, choy, limonadlar, smuzi, milksheyklar, desertlar, qo'shimchalar),
+har bir taom ruscha, qozoqcha va o'zbekcha nomi bilan. Menyu `app/demo_menu.py` faylida.
 Uni Admin panel orqali o'zingizning menyuingizga almashtiring.
 Namuna menyu kerak bo'lmasa, `.env` da `SEED_DEMO_MENU=0` qiling (bazani yaratishdan oldin).
 
