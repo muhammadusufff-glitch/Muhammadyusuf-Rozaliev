@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS orders (
     delivery_price  INTEGER NOT NULL DEFAULT 0,
     status          TEXT NOT NULL DEFAULT 'new',
     lang            TEXT,
+    after_hours     INTEGER NOT NULL DEFAULT 0,
     created_at      TEXT NOT NULL
 );
 
@@ -104,7 +105,7 @@ NEW_COLUMNS = {
     "users": ("lang",),
     "categories": NAME_COLUMNS,
     "products": NAME_COLUMNS + DESCRIPTION_COLUMNS,
-    "orders": ("lang",),
+    "orders": ("lang", "after_hours INTEGER NOT NULL DEFAULT 0"),
     "order_items": NAME_COLUMNS,
     "order_messages": ("lang",),
 }
@@ -132,9 +133,10 @@ class Database:
         """Eski bazalarga yangi ustunlarni qo'shadi."""
         for table, wanted in NEW_COLUMNS.items():
             columns = {row["name"] for row in await self._fetchall(f"PRAGMA table_info({table})")}
-            for column in wanted:
+            for spec in wanted:
+                column, _, column_type = spec.partition(" ")
                 if column not in columns:
-                    await self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
+                    await self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {column_type or 'TEXT'}")
 
     async def close(self) -> None:
         if self._conn is not None:
@@ -344,8 +346,9 @@ class Database:
                     """
                     INSERT INTO orders (
                         user_id, customer_name, username, delivery_type, address, latitude,
-                        longitude, phone, payment, comment, items_total, delivery_price, lang, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        longitude, phone, payment, comment, items_total, delivery_price, lang, after_hours,
+                        created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order["user_id"],
@@ -361,6 +364,7 @@ class Database:
                         order["items_total"],
                         order["delivery_price"],
                         order.get("lang"),
+                        int(bool(order.get("after_hours"))),
                         order["created_at"],
                     ),
                 )

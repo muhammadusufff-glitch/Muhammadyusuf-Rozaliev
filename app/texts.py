@@ -197,6 +197,25 @@ _T: dict[str, tuple[str, str, str]] = {
         "😴 Извините, сейчас мы не работаем.\nВремя работы: {hours}",
         "😴 Кешіріңіз, қазір жұмыс істемейміз.\nЖұмыс уақыты: {hours}",
     ),
+    "closed_notice": (
+        "😴 Kafe hozir yopiq (ish vaqti: {hours}).\nBuyurtma berishingiz mumkin — kafe ochilganda ko'rib chiqamiz.",
+        "😴 Сейчас кафе закрыто (время работы: {hours}).\nЗаказ можно оформить — мы обработаем его, когда откроемся.",
+        "😴 Қазір кафе жабық (жұмыс уақыты: {hours}).\nТапсырыс беруге болады — кафе ашылғанда қарастырамыз.",
+    ),
+    "order_accepted_closed": (
+        "🎉 Buyurtmangiz qabul qilindi! Raqami: <b>№{id}</b>\n\n"
+        "😔 Uzr, kafe hozir yopiq. Ish vaqtimiz: {hours}.\n"
+        "Kafe ochilishi bilan xodimimiz buyurtmangizni ko'rib chiqadi va siz bilan bog'lanadi. "
+        "Holat o'zgarganda sizga xabar beramiz 🔔",
+        "🎉 Заказ принят! Номер: <b>№{id}</b>\n\n"
+        "😔 Извините, сейчас кафе закрыто. Время работы: {hours}.\n"
+        "Как только мы откроемся, сотрудник обработает ваш заказ и свяжется с вами. "
+        "Мы сообщим, когда статус изменится 🔔",
+        "🎉 Тапсырысыңыз қабылданды! Нөмірі: <b>№{id}</b>\n\n"
+        "😔 Кешіріңіз, қазір кафе жабық. Жұмыс уақыты: {hours}.\n"
+        "Кафе ашылған соң қызметкер тапсырысыңызды қарастырып, сізбен хабарласады. "
+        "Күйі өзгергенде хабарлаймыз 🔔",
+    ),
     "nothing_to_order": (
         "Savatda buyurtma qilish mumkin bo'lgan taom yo'q",
         "В корзине нет доступных блюд",
@@ -315,6 +334,11 @@ _T: dict[str, tuple[str, str, str]] = {
     "od_delivery": ("Yetkazib berish: {v}", "Доставка: {v}", "Жеткізу: {v}"),
     "staff_order_title": ("🧾 <b>Buyurtma №{id}</b>", "🧾 <b>Заказ №{id}</b>", "🧾 <b>Тапсырыс №{id}</b>"),
     "staff_customer": ("👤 Mijoz: {v}", "👤 Клиент: {v}", "👤 Клиент: {v}"),
+    "staff_after_hours": (
+        "🌙 <b>Ish vaqtidan tashqari buyurtma</b> — mijozga kafe yopiqligi aytildi",
+        "🌙 <b>Заказ в нерабочее время</b> — клиенту сообщили, что кафе закрыто",
+        "🌙 <b>Жұмыс уақытынан тыс тапсырыс</b> — клиентке кафе жабық екені айтылды",
+    ),
     "staff_customer_lang": ("🌐 Mijoz tili: {v}", "🌐 Язык клиента: {v}", "🌐 Клиент тілі: {v}"),
     "staff_status": ("📌 Holat: <b>{v}</b>", "📌 Статус: <b>{v}</b>", "📌 Күйі: <b>{v}</b>"),
     "staff_customer_cancelled": (

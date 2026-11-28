@@ -122,7 +122,8 @@ def staff_order_text(order: Mapping[str, Any], items: list[Mapping[str, Any]], l
         customer += f" (@{escape(order['username'])})"
     return (
         f"{t('staff_order_title', lang, id=order['id'])}\n"
-        f"🕒 {order['created_at'][:16]}\n"
+        + (f"{t('staff_after_hours', lang)}\n" if order.get("after_hours") else "")
+        + f"🕒 {order['created_at'][:16]}\n"
         f"{t('staff_customer', lang, v=customer)}\n"
         f"{t('staff_customer_lang', lang, v=LANGUAGES[order_lang(order)])}\n"
         f"{order_details_text(order, items, lang, for_staff=True)}\n\n"

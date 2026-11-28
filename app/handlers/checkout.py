@@ -1,4 +1,5 @@
 """Buyurtma berish: yetkazish turi → manzil → telefon → to'lov → izoh → tasdiqlash."""
+
 import logging
 from typing import Any
 
@@ -33,10 +34,6 @@ async def available_cart(db: Database, user_id: int) -> tuple[list[dict[str, Any
     return items, sum(item["price"] * item["quantity"] for item in items)
 
 
-def closed_text(config: Config, lang: str) -> str:
-    return t("closed", lang, hours=work_hours_text(config, lang))
-
-
 # ---------- 1. Boshlash ----------
 
 
@@ -44,14 +41,6 @@ def closed_text(config: Config, lang: str) -> str:
 async def start_checkout(
     call: CallbackQuery, state: FSMContext, bot: Bot, db: Database, config: Config, lang: str
 ) -> None:
-    if not is_open_now(config):
-        logger.info(
-            "Mijoz %s buyurtma bermoqchi edi, lekin kafe hozir yopiq (OPEN_TIME/CLOSE_TIME: %s)",
-            call.from_user.id,
-            work_hours_text(config, "uz"),
-        )
-        await call.answer(closed_text(config, lang), show_alert=True)
-        return
     items, total = await available_cart(db, call.from_user.id)
     if not items:
         await call.answer(t("nothing_to_order", lang), show_alert=True)
@@ -66,7 +55,10 @@ async def start_checkout(
     await state.clear()
     await state.set_state(Checkout.delivery_type)
     await bot.send_message(call.from_user.id, t("ask_delivery_type", lang), reply_markup=delivery_type_kb(lang))
-    await call.answer()
+    if is_open_now(config):
+        await call.answer()
+    else:  # kafe yopiq — buyurtma baribir qabul qilinadi, mijozni oldindan ogohlantiramiz
+        await call.answer(t("closed_notice", lang, hours=work_hours_text(config, lang)), show_alert=True)
 
 
 # ---------- 2. Yetkazish turi ----------
@@ -96,9 +88,7 @@ async def delivery_type_invalid(message: Message, lang: str) -> None:
 
 @router.message(Checkout.address, F.location)
 async def address_location(message: Message, state: FSMContext, db: Database, lang: str) -> None:
-    await state.update_data(
-        latitude=message.location.latitude, longitude=message.location.longitude, address=None
-    )
+    await state.update_data(latitude=message.location.latitude, longitude=message.location.longitude, address=None)
     await ask_phone(message, state, db, lang)
 
 
@@ -212,17 +202,13 @@ async def comment_invalid(message: Message, lang: str) -> None:
 
 
 @router.message(Checkout.confirm, F.text.in_(variants("btn_confirm")))
-async def confirm_order(
-    message: Message, state: FSMContext, bot: Bot, db: Database, config: Config, lang: str
-) -> None:
+async def confirm_order(message: Message, state: FSMContext, bot: Bot, db: Database, config: Config, lang: str) -> None:
     data = await state.get_data()
     await state.clear()  # ikki marta bosilsa, ikkinchi buyurtma yaratilmasin
     user = message.from_user
     keyboard = main_kb(lang, user.id in config.admin_ids)
 
-    if not is_open_now(config):
-        await message.answer(closed_text(config, lang), reply_markup=keyboard)
-        return
+    after_hours = not is_open_now(config)
     items, items_total = await available_cart(db, user.id)
     if not items:
         await message.answer(t("cart_became_empty", lang), reply_markup=keyboard)
@@ -243,12 +229,23 @@ async def confirm_order(
             "items_total": items_total,
             "delivery_price": config.delivery_price if data["delivery_type"] == DELIVERY else 0,
             "lang": lang,  # xodimlarga buyurtma shu tilda boradi
+            "after_hours": after_hours,
             "created_at": now_str(config),
         },
         items,
     )
-    logger.info("🆕 Yangi buyurtma №%s (mijoz %s, til: %s)", order_id, user.id, lang)
-    await message.answer(t("order_accepted", lang, id=order_id), reply_markup=keyboard)
+    logger.info(
+        "🆕 Yangi buyurtma №%s (mijoz %s, til: %s%s)",
+        order_id,
+        user.id,
+        lang,
+        ", kafe yopiq vaqtda" if after_hours else "",
+    )
+    if after_hours:  # mijozga avtomatik: kafe yopiq, uzr
+        text = t("order_accepted_closed", lang, id=order_id, hours=work_hours_text(config, lang))
+    else:
+        text = t("order_accepted", lang, id=order_id)
+    await message.answer(text, reply_markup=keyboard)
     await send_order_to_staff(bot, db, config, order_id)
 
 

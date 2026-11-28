@@ -23,7 +23,8 @@ tugmalari bilan kassir uni boshqa tilga o'giradi. Bot matnlari `app/texts.py` fa
 - 🔔 Buyurtma holati o'zgarganda xabarnoma: qabul qilindi → tayyor → yo'lda → yakunlandi
 - 📦 Buyurtmalar tarixi, hali qabul qilinmagan buyurtmani bekor qilish
 - ℹ️ Kafe manzili (xaritada), ish vaqti, telefon; ✍️ fikr-mulohaza yuborish
-- 🕒 Ish vaqtidan tashqari buyurtma qabul qilinmaydi
+- 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi: mijoz oldindan ogohlantiriladi va unga avtomatik
+  "Uzr, kafe hozir yopiq, ochilganda ko'rib chiqamiz" xabari boradi; xodim kartasida 🌙 belgisi bo'ladi
 
 **Admin uchun** (`⚙️ Admin panel` tugmasi yoki `/admin`)
 - 🧾 Har bir yangi buyurtma: mijoz, telefon, manzil (Google/Yandex xarita), taomlar, summa
