@@ -86,8 +86,11 @@ sarlavha va tavsifda kafe nomi, shahar, manzil va telefon, hamda kafe ma'lumotla
 Google yangi saytni bir necha kun–hafta ichida o'zi topadi. Tezlashtirish uchun
 [Google Search Console](https://search.google.com/search-console) ga saytni qo'shing ("HTML-тег" usuli —
 kodni Railway Variables'ga `GOOGLE_SITE_VERIFICATION` qilib yozing) va `sitemap.xml` ni yuboring.
-Kafe uchun eng muhimi — **Google Maps (Google Business Profile)** va **2GIS** da kafeni ro'yxatdan
-o'tkazib, sayt havolasini qo'shish: odamlar "Beek Food Макинск" deb qidirganda kafe xaritada chiqadi.
+Yandex uchun ham xuddi shunday: [Yandex Webmaster](https://webmaster.yandex.ru) — "Мета-тег" kodini
+`YANDEX_VERIFICATION` ga yozing (Bing uchun — `BING_SITE_VERIFICATION`). Bundan tashqari sayt har ishga
+tushganda Bing va Yandex'ga o'zi xabar beradi (IndexNow). Sayt havolasi bot profilida va «ℹ️ О нас» da ham chiqadi.
+Kafe uchun eng muhimi — **Google Maps (Google Business Profile)**, **2GIS** va **Yandex Bizness** da kafeni
+ro'yxatdan o'tkazib, sayt havolasini qo'shish: odamlar "Beek Food Макинск" deb qidirganda kafe xaritada chiqadi.
 
 **Railway'da saytni internetga chiqarish:** servisni bosing → *Settings* → *Networking* →
 *Generate Domain*. Railway `https://...up.railway.app` manzil beradi — sayt shu yerda.

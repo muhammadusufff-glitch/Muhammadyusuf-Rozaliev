@@ -146,6 +146,8 @@ class Config:
     web_port: int | None = None  # None — sayt o'chirilgan
     site_url: str = ""  # stol QR kodlari uchun sayt manzili
     google_verification: str = ""  # Google Search Console tasdiq kodi (ixtiyoriy)
+    yandex_verification: str = ""  # Yandex Webmaster tasdiq kodi (ixtiyoriy)
+    bing_verification: str = ""  # Bing Webmaster tasdiq kodi (ixtiyoriy)
 
     @property
     def staff_chat_ids(self) -> list[int]:
@@ -180,4 +182,6 @@ def load_config() -> Config:
         web_port=_web_port(),
         site_url=_site_url(),
         google_verification=_get("GOOGLE_SITE_VERIFICATION"),
+        yandex_verification=_get("YANDEX_VERIFICATION"),
+        bing_verification=_get("BING_SITE_VERIFICATION"),
     )

@@ -14,6 +14,7 @@ Sahifa fayllari `web/` papkasida (index.html, style.css, app.js, rasmlar).
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import html
 import json
@@ -28,7 +29,7 @@ from typing import Any
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import BufferedInputFile
-from aiohttp import web
+from aiohttp import ClientError, ClientSession, ClientTimeout, web
 
 from app.config import Config
 from app.country import COUNTRY
@@ -77,6 +78,7 @@ RECEIPT_MAX_BYTES = 10 * 1024 * 1024
 RECEIPTS_PER_ORDER = 3
 PAID_CLAIM_INTERVAL = 120  # "To'ladim" xabari xodimlarga shu soniyada ko'pi bilan bir marta boradi
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
 
 DB_KEY = web.AppKey("db", Database)
 CONFIG_KEY = web.AppKey("config", Config)
@@ -244,23 +246,54 @@ async def index(request: web.Request) -> web.Response:
     city = city_of(config.cafe_address)
     values = {"cafe": config.cafe_name, "city": f" · {city}" if city else "", "address": config.cafe_address,
               "phone": config.cafe_phone}
-    verification = (
-        f'\n  <meta name="google-site-verification" content="{html.escape(config.google_verification)}">'
-        if config.google_verification
-        else ""
+    # Google Search Console, Yandex Webmaster va Bing'da sayt egasi ekaningizni tasdiqlash kodlari
+    verification = "".join(
+        f'\n  <meta name="{name}" content="{html.escape(code)}">'
+        for name, code in (
+            ("google-site-verification", config.google_verification),
+            ("yandex-verification", config.yandex_verification),
+            ("msvalidate.01", config.bing_verification),
+        )
+        if code
     )
     page = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     for key, value in {
         "%TITLE%": html.escape(t("seo_title", DEFAULT_LANG, **values)),
         "%DESCRIPTION%": html.escape(t("seo_description", DEFAULT_LANG, **values)),
         "%BASE_URL%": html.escape(url),
-        "%GOOGLE_VERIFICATION%": verification,
+        "%VERIFICATION%": verification,
         "%JSON_LD%": json_ld(config, url),
         "%CAFE_NAME%": html.escape(config.cafe_name),
         "%LANG%": DEFAULT_LANG,
     }.items():
         page = page.replace(key, value)
     return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+def indexnow_key(config: Config) -> str:
+    """IndexNow kaliti (Bing, Yandex): bot tokenidan hosil qilinadi, token o'zi ochilmaydi."""
+    return hashlib.sha256(f"indexnow:{config.bot_token}".encode()).hexdigest()[:32]
+
+
+async def notify_search_engines(config: Config, delay: float = 30) -> None:
+    """Bing, Yandex va boshqa IndexNow qidiruv tizimlariga sayt manzilini yuboradi.
+
+    Har ishga tushganda (yangi deploy, menyu o'zgarishi) bir marta — shunda ular saytni tezroq topadi.
+    Google IndexNow'ni qabul qilmaydi: u uchun Google Search Console'ga sitemap.xml yuboriladi.
+    """
+    url = config.site_url
+    if not url.startswith("https://") or "localhost" in url:
+        return
+    await asyncio.sleep(delay)  # Railway saytni internetga ochib bo'lishi uchun
+    key = indexnow_key(config)
+    host = url.split("://", 1)[1].split("/", 1)[0]
+    payload = {"host": host, "key": key, "keyLocation": f"{url}/{key}.txt", "urlList": [f"{url}/"]}
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=20)) as session:
+            async with session.post(INDEXNOW_ENDPOINT, json=payload) as response:
+                logger.info("🔎 Qidiruv tizimlariga (IndexNow: Bing, Yandex) sayt yuborildi: %s", response.status)
+    except (ClientError, asyncio.TimeoutError) as exc:
+        logger.info("IndexNow'ga yuborib bo'lmadi: %s", exc)
 
 
 async def robots(request: web.Request) -> web.Response:
@@ -648,6 +681,8 @@ def create_app(db: Database, config: Config, bot: Bot, bot_username: str | None 
     app.router.add_get("/", index)
     app.router.add_get("/health", health)
     app.router.add_get("/robots.txt", robots)
+    key = indexnow_key(config)
+    app.router.add_get(f"/{key}.txt", lambda _: web.Response(text=key))
     app.router.add_get("/sitemap.xml", sitemap)
     app.router.add_get("/api/menu", api_menu)
     app.router.add_get("/api/photo/{product_id}", api_photo)
@@ -674,4 +709,8 @@ async def start_web(db: Database, config: Config, bot: Bot, bot_username: str | 
         await runner.cleanup()
         return None
     logger.info("🌐 Sayt ishga tushdi: http://localhost:%s", config.web_port)
+    if config.site_url:
+        logger.info("🌐 Sayt manzili: %s", config.site_url)
+        # vazifa yo'qolib qolmasligi uchun havolani ilova ichida saqlaymiz
+        runner.app[STATE_KEY]["indexnow"] = asyncio.create_task(notify_search_engines(config))
     return runner
