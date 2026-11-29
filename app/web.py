@@ -47,7 +47,10 @@ from app.orders import (
     send_receipt_to_staff,
 )
 from app.payments import (
+    BANKS,
     KASPI_QR,
+    REMOTE,
+    REMOTE_OF_BANK,
     ON_RECEIPT,
     PREPAID,
     REMOTE_METHODS,
@@ -140,8 +143,10 @@ def payment_json(method: str) -> dict[str, Any]:
         "prepaid": method in PREPAID,
         "titles": all_langs(lambda lang: payment_title(method, lang)),
     }
-    if method in REMOTE_METHODS:
-        item["bank_titles"] = all_langs(lambda lang: bank_title(method, lang))
+    if method in REMOTE_METHODS:  # udalyonka: mijoz bankni tanlaydi
+        item["banks"] = [
+            {"id": bank, "titles": all_langs(lambda lang, bank=bank: bank_title(bank, lang))} for bank in BANKS
+        ]
     return item
 
 
@@ -340,7 +345,11 @@ async def api_create_order(request: web.Request) -> web.Response:
     if payment not in enabled_methods(await load_settings(db)):
         return error("payment")
     payment_phone = None
-    if payment in REMOTE_METHODS:  # udalyonka: hisob shu raqamga yuboriladi
+    if payment == REMOTE:  # udalyonka: qaysi bankdan va qaysi raqamga hisob yuboriladi
+        bank = payload.get("bank")
+        if bank not in BANKS:
+            return error("bank")
+        payment = REMOTE_OF_BANK[bank]
         payment_phone = normalize_phone(_text(payload, "payment_phone", 32) or phone)
         if not payment_phone:
             return error("payment_phone")

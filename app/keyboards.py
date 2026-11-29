@@ -13,7 +13,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 from app.callbacks import AdminCB, CartCB, LangCB, MenuCB, MyOrderCB, PayChoiceCB
 from app.country import COUNTRY
-from app.payments import TITLE_KEYS, payment_buttons
+from app.payments import TITLE_KEYS, expand_remote, payment_buttons
 from app.texts import FLAGS, LANG_CODES, LANGUAGES, language_choices, localized, t
 from app.utils import fmt_price, short
 
@@ -87,10 +87,15 @@ def payment_kb(lang: str, methods: list[str]) -> ReplyKeyboardMarkup:
     return _reply(rows)
 
 
+def remote_bank_kb(lang: str) -> ReplyKeyboardMarkup:
+    """Udalyonka: hisob qaysi bankdan yuborilsin — Kaspi yoki Halyk (Народный)."""
+    return _reply([[_btn("bank_kaspi", lang), _btn("bank_halyk", lang)], [_btn("btn_cancel", lang)]])
+
+
 def pay_choice_kb(order_id: int, methods: list[str], lang: str) -> InlineKeyboardMarkup:
-    """Naqd qabul qilinmaganda: onlayn to'lov usullari."""
+    """Naqd qabul qilinmaganda: onlayn to'lov usullari (udalyonka — Kaspi va Halyk alohida)."""
     builder = InlineKeyboardBuilder()
-    for method in methods:
+    for method in expand_remote(methods):
         builder.button(text=t(TITLE_KEYS[method], lang), callback_data=PayChoiceCB(order_id=order_id, method=method))
     builder.adjust(1)
     return builder.as_markup()

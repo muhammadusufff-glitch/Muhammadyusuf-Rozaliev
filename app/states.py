@@ -8,6 +8,7 @@ class Checkout(StatesGroup):
     address = State()
     phone = State()
     payment = State()
+    remote_bank = State()  # udalyonka: Kaspi yoki Halyk
     remote_phone = State()  # udalyonka: hisob yuboriladigan raqam
     comment = State()
     confirm = State()

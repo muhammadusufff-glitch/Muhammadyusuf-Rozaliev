@@ -2,8 +2,8 @@
 
 - 💸 Perevod — mijoz kafening Kaspi yoki Halyk raqamiga pul o'tkazadi va chek yuboradi.
   Admin kiritgan raqamlarning hammasi ko'rsatiladi, mijoz bank tanlamaydi.
-- 📲 Masofaviy to'lov (udalyonka) — mijoz raqamini yuboradi, admin shu raqamga Kaspi yoki Halyk
-  orqali hisob (счёт) jo'natib "📤 Hisob yuborildi" ni bosadi, mijoz to'lab chek yuboradi.
+- 📲 Masofaviy to'lov (udalyonka) — mijoz bankni (Kaspi yoki Halyk) tanlaydi va raqamini yuboradi,
+  admin shu bankdan hisob (счёт) jo'natib "📤 Hisob yuborildi" ni bosadi, mijoz to'lab chek yuboradi.
 - 💵 Naqd pul — admin umuman yoqib/o'chirib qo'yadi va har bir buyurtma uchun "qabul qilamiz /
   qabul qilmaymiz" deb qaror qiladi.
 
@@ -14,8 +14,9 @@ Raqamlar, ismlar va kalitlarni admin "💳 To'lov sozlamalari" bo'limida o'zgart
 Baza bo'sh bo'lsa, Railway Variables'dagi KASPI_PHONE, KASPI_NAME, HALYK_PHONE, HALYK_NAME,
 PAYMENT_REMOTE (1/0) va PAYMENT_ON_RECEIPT (1/0) ishlatiladi.
 
-Eski buyurtmalardagi usullar (Kaspi/Halyk o'tkazma, Kaspi QR, Kaspi/Halyk udalyonka) ham
-to'g'ri ko'rsatiladi va to'lanadi, lekin yangi buyurtmada ular tanlanmaydi.
+Udalyonka tugmasi bitta ("📲 Удалённая оплата"), lekin buyurtmada bank bilan saqlanadi:
+remote_kaspi yoki remote_halyk. Eski buyurtmalardagi usullar (Kaspi/Halyk o'tkazma, Kaspi QR)
+ham to'g'ri ko'rsatiladi va to'lanadi, lekin yangi buyurtmada ular tanlanmaydi.
 """
 from __future__ import annotations
 
@@ -33,12 +34,14 @@ KASPI, KASPI_QR, HALYK = "kaspi", "kaspi_qr", "halyk"
 REMOTE_KASPI, REMOTE_HALYK = "remote_kaspi", "remote_halyk"
 
 REMOTE_METHODS = {REMOTE, REMOTE_KASPI, REMOTE_HALYK}
+REMOTE_BANK_METHODS = (REMOTE_KASPI, REMOTE_HALYK)  # udalyonka bank bilan: shular saqlanadi
 TRANSFER_METHODS = {TRANSFER, KASPI, KASPI_QR, HALYK}
 PREPAID = TRANSFER_METHODS | REMOTE_METHODS  # tayyorlashdan oldin to'lanadi
 NEEDS_RECEIPT = TRANSFER_METHODS  # buyurtmadan keyin darhol chek so'raladi
 
 BANKS = ("kaspi", "halyk")
 BANK_OF = {KASPI: "kaspi", KASPI_QR: "kaspi", HALYK: "halyk", REMOTE_KASPI: "kaspi", REMOTE_HALYK: "halyk"}
+REMOTE_OF_BANK = {"kaspi": REMOTE_KASPI, "halyk": REMOTE_HALYK}
 
 TITLE_KEYS = {
     TRANSFER: "pay_transfer_m",
@@ -107,6 +110,19 @@ def enabled_methods(settings: Mapping[str, str], online_only: bool = False) -> l
     if not methods and not online_only:
         methods = [ON_RECEIPT]  # hech narsa sozlanmagan bo'lsa ham bot ishlayversin
     return methods
+
+
+def is_allowed(method: str, methods: list[str]) -> bool:
+    """Usul hozir ruxsat etilganmi: udalyonkaning Kaspi/Halyk turi "udalyonka" yoqilgan bo'lsa ruxsat."""
+    return method in methods or (method in REMOTE_BANK_METHODS and REMOTE in methods)
+
+
+def expand_remote(methods: list[str]) -> list[str]:
+    """Inline tanlov uchun: "udalyonka" o'rniga "Kaspi udalyonka" va "Halyk udalyonka"."""
+    expanded = []
+    for method in methods:
+        expanded += list(REMOTE_BANK_METHODS) if method == REMOTE else [method]
+    return expanded
 
 
 def payment_buttons(methods: list[str]) -> list[str]:
