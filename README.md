@@ -23,6 +23,11 @@ tugmalari bilan kassir uni boshqa tilga o'giradi. Bot matnlari `app/texts.py` fa
 - 🔔 Buyurtma holati o'zgarganda xabarnoma: qabul qilindi → tayyor → yo'lda → yakunlandi
 - 📦 Buyurtmalar tarixi, hali qabul qilinmagan buyurtmani bekor qilish
 - ℹ️ Kafe manzili (xaritada), ish vaqti, telefon; ✍️ fikr-mulohaza yuborish
+- 💳 To'lov: 🔴 Kaspi o'tkazma, 🔴 Kaspi QR, 🟢 Halyk (Народный) o'tkazma, 📲 Kaspi masofaviy to'lov
+  (удалёнка — bot mijozning Kaspi raqamini so'rab, adminga yuboradi) va xohlasa 💵 olganda to'lash.
+  Oldindan to'lanadigan buyurtma «💳 To'lov kutilmoqda» holatida turadi: mijoz chek skrinshotini yuboradi,
+  admin «✅ To'lov olindi — tayyorlash» ni bosgandan keyingina buyurtma tayyorlanadi.
+  Raqam, ism va QR — Admin panel → «💳 To'lov sozlamalari»
 - 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi: mijoz oldindan ogohlantiriladi va unga avtomatik
   "Uzr, kafe hozir yopiq, ochilganda ko'rib chiqamiz" xabari boradi; xodim kartasida 🌙 belgisi bo'ladi
 

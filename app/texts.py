@@ -334,6 +334,119 @@ _T: dict[str, tuple[str, str, str]] = {
         "Подтвердите или отмените заказ 👇",
         "Тапсырысты растаңыз немесе бас тартыңыз 👇",
     ),
+    # ---------- to'lov ----------
+    "pay_kaspi": ("🔴 Kaspi o'tkazma", "🔴 Kaspi перевод", "🔴 Kaspi аударым"),
+    "pay_kaspi_qr": ("🔴 Kaspi QR", "🔴 Kaspi QR", "🔴 Kaspi QR"),
+    "pay_halyk": ("🟢 Halyk o'tkazma", "🟢 Halyk (Народный) перевод", "🟢 Halyk аударым"),
+    "pay_remote": ("📲 Kaspi masofaviy to'lov", "📲 Kaspi удалённая оплата", "📲 Kaspi қашықтан төлеу"),
+    "pay_on_receipt": ("💵 Olganda to'lash", "💵 Оплата при получении", "💵 Алған кезде төлеу"),
+    "prepay_note": (
+        "👨‍🍳 Buyurtma to'lov tasdiqlangandan keyin tayyorlanadi.",
+        "👨‍🍳 Заказ начнём готовить после подтверждения оплаты.",
+        "👨‍🍳 Тапсырыс төлем расталғаннан кейін дайындалады.",
+    ),
+    "ask_remote_phone": (
+        "📲 Kaspi'ga ulangan telefon raqamingizni yuboring — shu raqamga to'lov uchun hisob (счёт) yuboramiz.",
+        "📲 Отправьте номер телефона, привязанный к Kaspi, — мы выставим на него счёт для оплаты.",
+        "📲 Kaspi-ге байланған телефон нөміріңізді жіберіңіз — осы нөмірге төлем шотын жібереміз.",
+    ),
+    "pay_title": (
+        "💳 <b>Buyurtma №{id} uchun to'lov</b>\nSumma: <b>{total}</b>",
+        "💳 <b>Оплата заказа №{id}</b>\nСумма: <b>{total}</b>",
+        "💳 <b>№{id} тапсырысты төлеу</b>\nСомасы: <b>{total}</b>",
+    ),
+    "pay_transfer": (
+        "{method} — shu raqamga o'tkazing:\n<code>{phone}</code>\nQabul qiluvchi: {name}",
+        "{method} по номеру:\n<code>{phone}</code>\nПолучатель: {name}",
+        "{method} — осы нөмірге аударыңыз:\n<code>{phone}</code>\nАлушы: {name}",
+    ),
+    "pay_qr": (
+        "{method} — Kaspi ilovasida QR-kodni skanerlang va to'lang.",
+        "{method} — отсканируйте QR-код в приложении Kaspi и оплатите.",
+        "{method} — Kaspi қосымшасында QR-кодты сканерлеп, төлеңіз.",
+    ),
+    "pay_send_receipt": (
+        "To'lagandan keyin <b>chek skrinshotini</b> shu yerga yuboring 📸",
+        "После оплаты отправьте сюда <b>скриншот чека</b> 📸",
+        "Төлегеннен кейін <b>чек скриншотын</b> осында жіберіңіз 📸",
+    ),
+    "pay_remote_info": (
+        "📲 Kaspi raqamingizga hisob (счёт) yuboramiz: <code>{phone}</code>\n"
+        "Kaspi.kz ilovasida <b>Уведомления</b> bo'limini oching va hisobni to'lang.",
+        "📲 Мы выставим счёт на ваш Kaspi: <code>{phone}</code>\n"
+        "Откройте приложение Kaspi.kz → <b>Уведомления</b> и оплатите счёт.",
+        "📲 Kaspi нөміріңізге шот жібереміз: <code>{phone}</code>\n"
+        "Kaspi.kz қосымшасында <b>Уведомления</b> бөлімін ашып, шотты төлеңіз.",
+    ),
+    "pay_cooking_after": (
+        "👨‍🍳 To'lov tasdiqlanishi bilan buyurtmangizni tayyorlashni boshlaymiz.",
+        "👨‍🍳 Как только оплата подтвердится, начнём готовить ваш заказ.",
+        "👨‍🍳 Төлем расталған бойда тапсырысыңызды дайындауды бастаймыз.",
+    ),
+    "receipt_thanks": (
+        "🧾 Rahmat! Chek adminga yuborildi. To'lov tasdiqlangach, xabar beramiz 🔔",
+        "🧾 Спасибо! Чек отправлен администратору. Сообщим, когда оплата подтвердится 🔔",
+        "🧾 Рахмет! Чек әкімшіге жіберілді. Төлем расталғанда хабарлаймыз 🔔",
+    ),
+    "receipt_expected": (
+        "Iltimos, chekni <b>rasm (skrinshot)</b> ko'rinishida yuboring 📸",
+        "Пожалуйста, отправьте чек <b>фото (скриншотом)</b> 📸",
+        "Чекті <b>сурет (скриншот)</b> ретінде жіберіңіз 📸",
+    ),
+    "ib_pay_order": ("💳 №{id} uchun to'lash / chek", "💳 Оплатить №{id} / чек", "💳 №{id} төлеу / чек"),
+    "staff_receipt": (
+        "🧾 <b>Buyurtma №{id} uchun chek</b>\n{method} · {total}",
+        "🧾 <b>Чек по заказу №{id}</b>\n{method} · {total}",
+        "🧾 <b>№{id} тапсырыс чегі</b>\n{method} · {total}",
+    ),
+    "od_pay_wait": ("⏳ to'lov kutilmoqda", "⏳ ожидает оплаты", "⏳ төлем күтілуде"),
+    "od_pay_done": ("✅ to'langan", "✅ оплачено", "✅ төленді"),
+    "od_receipt": ("🧾 Mijoz chek yubordi", "🧾 Клиент отправил чек", "🧾 Клиент чек жіберді"),
+    "od_remote_phone": (
+        "📲 Kaspi hisob (счёт) yuborish raqami: <code>{v}</code>",
+        "📲 Выставить счёт Kaspi на номер: <code>{v}</code>",
+        "📲 Kaspi шотын жіберу нөмірі: <code>{v}</code>",
+    ),
+    "st_awaiting_payment": ("💳 To'lov kutilmoqda", "💳 Ожидает оплаты", "💳 Төлем күтілуде"),
+    "act_paid": ("✅ To'lov olindi — tayyorlash", "✅ Оплата получена — готовить", "✅ Төлем алынды — дайындау"),
+    "n_paid_cooking": (
+        "✅ To'lov qabul qilindi! Buyurtmangiz №{id} tayyorlanmoqda 👨‍🍳",
+        "✅ Оплата получена! Ваш заказ №{id} уже готовится 👨‍🍳",
+        "✅ Төлем қабылданды! №{id} тапсырысыңыз дайындалуда 👨‍🍳",
+    ),
+    # ---------- admin: to'lov sozlamalari ----------
+    "adm_payments": ("💳 To'lov sozlamalari", "💳 Настройки оплаты", "💳 Төлем баптаулары"),
+    "pay_settings_title": (
+        "💳 <b>To'lov sozlamalari</b>\n\nMijozlarga faqat to'ldirilgan va yoqilgan usullar ko'rinadi.",
+        "💳 <b>Настройки оплаты</b>\n\nКлиенты видят только заполненные и включённые способы.",
+        "💳 <b>Төлем баптаулары</b>\n\nКлиенттерге тек толтырылған және қосылған тәсілдер көрінеді.",
+    ),
+    "set_phone": ("📞 Raqam", "📞 Номер", "📞 Нөмір"),
+    "set_name": ("👤 Ism", "👤 Получатель", "👤 Алушы"),
+    "set_qr": ("📷 QR yuklash", "📷 Загрузить QR", "📷 QR жүктеу"),
+    "set_on": ("✅ yoqilgan", "✅ включено", "✅ қосулы"),
+    "set_off": ("❌ o'chirilgan", "❌ выключено", "❌ өшірулі"),
+    "set_not_filled": ("— kiritilmagan", "— не заполнено", "— толтырылмаған"),
+    "set_qr_yes": ("✅ QR yuklangan", "✅ QR загружен", "✅ QR жүктелген"),
+    "set_toggle": ("🔁 Yoqish / o'chirish", "🔁 Вкл / выкл", "🔁 Қосу / өшіру"),
+    "ask_set_phone": (
+        "{method}\n\nYangi telefon raqamini yozing (masalan {example}).\n"
+        "Bu usulni o'chirish uchun «⏭ O'tkazib yuborish» ni bosing.",
+        "{method}\n\nНапишите новый номер телефона (например {example}).\n"
+        "Чтобы отключить этот способ, нажмите «⏭ Пропустить».",
+        "{method}\n\nЖаңа телефон нөмірін жазыңыз (мысалы {example}).\n"
+        "Бұл тәсілді өшіру үшін «⏭ Өткізіп жіберу» басыңыз.",
+    ),
+    "ask_set_name": (
+        "{method}\n\nQabul qiluvchining ismini yozing (masalan: Бекзат Б.):",
+        "{method}\n\nНапишите имя получателя (например: Бекзат Б.):",
+        "{method}\n\nАлушының атын жазыңыз (мысалы: Бекзат Б.):",
+    ),
+    "ask_set_qr": (
+        "{method}\n\nKaspi QR-kod rasmini yuboring.\nQR'ni olib tashlash uchun «⏭ O'tkazib yuborish» ni bosing.",
+        "{method}\n\nОтправьте изображение Kaspi QR-кода.\nЧтобы убрать QR, нажмите «⏭ Пропустить».",
+        "{method}\n\nKaspi QR-код суретін жіберіңіз.\nQR-ды алып тастау үшін «⏭ Өткізіп жіберу» басыңыз.",
+    ),
     # ---------- buyurtma tafsilotlari ----------
     "od_type": ("🚚 Turi: <b>{v}</b>", "🚚 Получение: <b>{v}</b>", "🚚 Түрі: <b>{v}</b>"),
     "type_delivery": ("Yetkazib berish", "Доставка", "Жеткізу"),

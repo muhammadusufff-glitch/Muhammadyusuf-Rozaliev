@@ -6,7 +6,9 @@ from app.callbacks import StaffCB, TranslateCB
 from app.config import Config
 from app.db import Database
 from app.orders import (
+    AWAITING_PAYMENT,
     CANCELLED,
+    COOKING,
     next_statuses,
     notify_customer,
     order_lang,
@@ -79,6 +81,13 @@ async def change_order_status(
         await call.answer(t("status_already_changed", lang), show_alert=True)
         await refresh_staff_messages(bot, db, order["id"])
         return
+    if order["status"] == AWAITING_PAYMENT and target == COOKING:  # "To'lov olindi — tayyorlash"
+        await db.set_order_paid(order["id"])
+    is_receipt_message = call.message and not await db.get_order_message_lang(
+        call.message.chat.id, call.message.message_id
+    )
+    if is_receipt_message:  # chek xabaridagi tugmani olib tashlaymiz
+        await safe_edit_markup(call, None)
 
     order = await db.get_order(order["id"])
     await refresh_staff_messages(bot, db, order["id"])

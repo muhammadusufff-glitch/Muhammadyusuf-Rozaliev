@@ -69,6 +69,9 @@ CREATE TABLE IF NOT EXISTS orders (
     status          TEXT NOT NULL DEFAULT 'new',
     lang            TEXT,
     after_hours     INTEGER NOT NULL DEFAULT 0,
+    payment_phone   TEXT,
+    paid            INTEGER NOT NULL DEFAULT 0,
+    receipt_file_id TEXT,
     created_at      TEXT NOT NULL
 );
 
@@ -92,6 +95,12 @@ CREATE TABLE IF NOT EXISTS order_messages (
     PRIMARY KEY (chat_id, message_id)
 );
 
+-- Admin o'zgartiradigan sozlamalar (to'lov raqamlari, QR va h.k.)
+CREATE TABLE IF NOT EXISTS settings (
+    key    TEXT PRIMARY KEY,
+    value  TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
 """
@@ -105,11 +114,18 @@ NEW_COLUMNS = {
     "users": ("lang",),
     "categories": NAME_COLUMNS,
     "products": NAME_COLUMNS + DESCRIPTION_COLUMNS,
-    "orders": ("lang", "after_hours INTEGER NOT NULL DEFAULT 0"),
+    "orders": (
+        "lang",
+        "after_hours INTEGER NOT NULL DEFAULT 0",
+        "payment_phone",
+        "paid INTEGER NOT NULL DEFAULT 0",
+        "receipt_file_id",
+    ),
     "order_items": NAME_COLUMNS,
     "order_messages": ("lang",),
 }
 FINISHED_STATUSES = ("done", "cancelled")
+NOT_REVENUE = ("cancelled", "awaiting_payment")  # statistikada tushum sifatida hisoblanmaydi
 
 
 class Database:
@@ -347,8 +363,8 @@ class Database:
                     INSERT INTO orders (
                         user_id, customer_name, username, delivery_type, address, latitude,
                         longitude, phone, payment, comment, items_total, delivery_price, lang, after_hours,
-                        created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        payment_phone, status, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order["user_id"],
@@ -365,6 +381,8 @@ class Database:
                         order["delivery_price"],
                         order.get("lang"),
                         int(bool(order.get("after_hours"))),
+                        order.get("payment_phone"),
+                        order.get("status", "new"),
                         order["created_at"],
                     ),
                 )
@@ -432,6 +450,24 @@ class Database:
             "SELECT chat_id, message_id, lang FROM order_messages WHERE order_id = ?", (order_id,)
         )
 
+    async def set_order_paid(self, order_id: int) -> None:
+        await self._execute("UPDATE orders SET paid = 1 WHERE id = ?", (order_id,))
+
+    async def set_order_receipt(self, order_id: int, file_id: str) -> None:
+        await self._execute("UPDATE orders SET receipt_file_id = ? WHERE id = ?", (file_id, order_id))
+
+    # ---------- sozlamalar ----------
+
+    async def get_settings(self) -> dict[str, str | None]:
+        rows = await self._fetchall("SELECT key, value FROM settings")
+        return {row["key"]: row["value"] for row in rows}
+
+    async def set_setting(self, key: str, value: str) -> None:
+        await self._execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+
     async def get_order_message_lang(self, chat_id: int, message_id: int) -> str | None:
         row = await self._fetchone(
             "SELECT lang FROM order_messages WHERE chat_id = ? AND message_id = ?", (chat_id, message_id)
@@ -454,9 +490,9 @@ class Database:
         row = await self._fetchone(
             """
             SELECT COUNT(*) AS orders, COALESCE(SUM(items_total + delivery_price), 0) AS revenue
-            FROM orders WHERE status != 'cancelled' AND created_at >= ?
+            FROM orders WHERE status NOT IN (?, ?) AND created_at >= ?
             """,
-            (since,),
+            (*NOT_REVENUE, since),
         )
         return {"orders": row["orders"], "revenue": row["revenue"]} if row else {"orders": 0, "revenue": 0}
 
@@ -465,10 +501,10 @@ class Database:
             """
             SELECT oi.name, SUM(oi.quantity) AS quantity
             FROM order_items oi JOIN orders o ON o.id = oi.order_id
-            WHERE o.status != 'cancelled' AND o.created_at >= ?
+            WHERE o.status NOT IN (?, ?) AND o.created_at >= ?
             GROUP BY oi.name ORDER BY quantity DESC LIMIT ?
             """,
-            (since, limit),
+            (*NOT_REVENUE, since, limit),
         )
 
 

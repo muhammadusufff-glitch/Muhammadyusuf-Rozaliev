@@ -21,6 +21,7 @@ from app.callbacks import StaffCB, TranslateCB
 from app.config import Config
 from app.country import COUNTRY
 from app.db import Database
+from app.payments import PREPAID, REMOTE, payment_title
 from app.texts import DEFAULT_LANG, LANG_CODES, LANGUAGES, TRANSLATE_LABELS, localized, t
 from app.utils import escape, fmt_price, user_link
 
@@ -35,11 +36,13 @@ NEW, COOKING, READY, DELIVERING, DONE, CANCELLED = (
     "done",
     "cancelled",
 )
+AWAITING_PAYMENT = "awaiting_payment"  # oldindan to'lov kutilmoqda — hali tayyorlanmaydi
+CUSTOMER_CANCELLABLE = (NEW, AWAITING_PAYMENT)
 
 
 def next_statuses(order: Mapping[str, Any]) -> list[str]:
     status = order["status"]
-    if status == NEW:
+    if status in (NEW, AWAITING_PAYMENT):
         return [COOKING, CANCELLED]
     if status == COOKING:
         return [READY, CANCELLED]
@@ -56,10 +59,6 @@ def order_total(order: Mapping[str, Any]) -> int:
 
 def status_title(status: str, lang: str) -> str:
     return t(f"st_{status}", lang)
-
-
-def payment_title(payment: str, lang: str) -> str:
-    return t("btn_cash" if payment == "cash" else "btn_card", lang)
 
 
 def order_lang(order: Mapping[str, Any]) -> str:
@@ -105,7 +104,14 @@ def order_details_text(
             else:
                 lines.append(t("od_location_sent", lang))
     lines.append(t("about_phone", lang, v=escape(order["phone"])))
-    lines.append(t("od_payment", lang, v=payment_title(order["payment"], lang)))
+    payment = payment_title(order["payment"], lang)
+    if for_staff and order["payment"] in PREPAID:
+        payment += " — " + t("od_pay_done" if order.get("paid") else "od_pay_wait", lang)
+    lines.append(t("od_payment", lang, v=payment))
+    if for_staff and order["payment"] == REMOTE and order.get("payment_phone"):
+        lines.append(t("od_remote_phone", lang, v=escape(order["payment_phone"])))
+    if for_staff and order.get("receipt_file_id"):
+        lines.append(t("od_receipt", lang))
     if order.get("comment"):
         lines.append(t("od_comment", lang, v=escape(order["comment"])))
     lines += ["", t("od_items", lang), items_text(items, lang), ""]
@@ -134,6 +140,8 @@ def staff_order_text(order: Mapping[str, Any], items: list[Mapping[str, Any]], l
 def customer_status_text(order: Mapping[str, Any], config: Config, lang: str) -> str | None:
     status, order_id = order["status"], order["id"]
     if status == COOKING:
+        if order.get("paid") and order["payment"] in PREPAID:
+            return t("n_paid_cooking", lang, id=order_id)  # to'lov tasdiqlandi — tayyorlash boshlandi
         return t("n_cooking", lang, id=order_id)
     if status == READY:
         if order["delivery_type"] == PICKUP:
@@ -155,7 +163,8 @@ def staff_order_kb(order: Mapping[str, Any], lang: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     statuses = next_statuses(order)
     for status in statuses:
-        builder.button(text=t(f"act_{status}", lang), callback_data=StaffCB(order_id=order["id"], status=status))
+        key = "act_paid" if order["status"] == AWAITING_PAYMENT and status == COOKING else f"act_{status}"
+        builder.button(text=t(key, lang), callback_data=StaffCB(order_id=order["id"], status=status))
     # Tarjima: kartani boshqa tilda ko'rsatish
     others = [code for code in LANG_CODES if code != lang]
     for code in others:
@@ -295,6 +304,33 @@ async def translate_order_card(bot: Bot, db: Database, order_id: int, chat_id: i
     except TelegramAPIError as exc:
         logger.info("Buyurtmani tarjima qilib bo'lmadi: %s", exc)
     return True
+
+
+async def send_receipt_to_staff(
+    bot: Bot, db: Database, config: Config, order: Mapping[str, Any], file_id: str, is_photo: bool
+) -> None:
+    """Mijoz yuborgan to'lov chekini xodimlarga "✅ To'lov olindi" tugmasi bilan yuboradi."""
+    lang = order_lang(order)
+    caption = t(
+        "staff_receipt",
+        lang,
+        id=order["id"],
+        method=payment_title(order["payment"], lang),
+        total=fmt_price(order_total(order)),
+    )
+    builder = InlineKeyboardBuilder()
+    if order["status"] == AWAITING_PAYMENT:
+        builder.button(text=t("act_paid", lang), callback_data=StaffCB(order_id=order["id"], status=COOKING))
+    markup = builder.as_markup() if order["status"] == AWAITING_PAYMENT else None
+    for chat_id in config.staff_chat_ids:
+        try:
+            if is_photo:
+                await bot.send_photo(chat_id, file_id, caption=caption, reply_markup=markup)
+            else:
+                await bot.send_document(chat_id, file_id, caption=caption, reply_markup=markup)
+            logger.info("🧾 Buyurtma №%s cheki chat %s ga yuborildi", order["id"], chat_id)
+        except TelegramAPIError as exc:
+            logger.error("❌ Buyurtma №%s chekini chat %s ga yuborib bo'lmadi: %s", order["id"], chat_id, exc)
 
 
 async def notify_staff(bot: Bot, config: Config, key: str, lang: str, **kwargs: Any) -> None:

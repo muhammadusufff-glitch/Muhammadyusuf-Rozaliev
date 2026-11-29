@@ -13,6 +13,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 from app.callbacks import AdminCB, CartCB, LangCB, MenuCB, MyOrderCB
 from app.country import COUNTRY
+from app.payments import TITLE_KEYS
 from app.texts import FLAGS, LANG_CODES, LANGUAGES, language_choices, localized, t
 from app.utils import fmt_price, short
 
@@ -66,8 +67,11 @@ def phone_kb(lang: str, saved_phone: str | None = None) -> ReplyKeyboardMarkup:
     return _reply(rows, placeholder=COUNTRY.phone_example)
 
 
-def payment_kb(lang: str) -> ReplyKeyboardMarkup:
-    return _reply([[_btn("btn_cash", lang), _btn("btn_card", lang)], [_btn("btn_cancel", lang)]])
+def payment_kb(lang: str, methods: list[str]) -> ReplyKeyboardMarkup:
+    """To'lov usullari — faqat admin sozlagan (yoqilgan) usullar."""
+    rows = [[KeyboardButton(text=t(TITLE_KEYS[method], lang))] for method in methods]
+    rows.append([_btn("btn_cancel", lang)])
+    return _reply(rows)
 
 
 def confirm_kb(lang: str) -> ReplyKeyboardMarkup:
@@ -164,10 +168,17 @@ def empty_cart_kb(lang: str) -> InlineKeyboardMarkup:
 # ---------- mijoz buyurtmalari va aloqa ----------
 
 
-def my_orders_kb(cancellable: list[Mapping[str, Any]], lang: str) -> InlineKeyboardMarkup | None:
-    if not cancellable:
+def my_orders_kb(
+    cancellable: list[Mapping[str, Any]], lang: str, unpaid: list[Mapping[str, Any]] | None = None
+) -> InlineKeyboardMarkup | None:
+    if not cancellable and not unpaid:
         return None
     builder = InlineKeyboardBuilder()
+    for order in unpaid or []:  # to'lanmagan buyurtma: ko'rsatmani qayta olish va chek yuborish
+        builder.button(
+            text=t("ib_pay_order", lang, id=order["id"]),
+            callback_data=MyOrderCB(action="pay", order_id=order["id"]),
+        )
     for order in cancellable:
         builder.button(
             text=t("ib_cancel_order", lang, id=order["id"]),
@@ -195,9 +206,10 @@ def admin_panel_kb(lang: str) -> InlineKeyboardMarkup:
         ("adm_add_prod", "add_prod"),
         ("adm_add_cat", "add_cat"),
         ("adm_broadcast", "broadcast"),
+        ("adm_payments", "payments"),
     ):
         builder.button(text=t(key, lang), callback_data=AdminCB(action=action))
-    builder.adjust(2, 1, 2, 1)
+    builder.adjust(2, 1, 2, 1, 1)
     return builder.as_markup()
 
 
@@ -283,4 +295,25 @@ def broadcast_confirm_kb(lang: str) -> InlineKeyboardMarkup:
     builder.button(text=t("adm_send", lang), callback_data=AdminCB(action="bc_send"))
     builder.button(text=t("btn_cancel", lang), callback_data=AdminCB(action="panel"))
     builder.adjust(2)
+    return builder.as_markup()
+
+
+def payment_settings_kb(settings: Mapping[str, str], lang: str) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text=f"🔴 Kaspi · {t('set_phone', lang)}", callback_data=AdminCB(action="pay_set_kaspi_phone"))
+    builder.button(text=f"🔴 Kaspi · {t('set_name', lang)}", callback_data=AdminCB(action="pay_set_kaspi_name"))
+    builder.button(text=f"🔴 Kaspi QR · {t('set_qr', lang)}", callback_data=AdminCB(action="pay_set_kaspi_qr"))
+    builder.button(text=f"🟢 Halyk · {t('set_phone', lang)}", callback_data=AdminCB(action="pay_set_halyk_phone"))
+    builder.button(text=f"🟢 Halyk · {t('set_name', lang)}", callback_data=AdminCB(action="pay_set_halyk_name"))
+    on, off = t("set_on", lang), t("set_off", lang)
+    builder.button(
+        text=f"{t('pay_remote', lang)}: {on if settings['remote_enabled'] == '1' else off}",
+        callback_data=AdminCB(action="pay_tg_remote_enabled"),
+    )
+    builder.button(
+        text=f"{t('pay_on_receipt', lang)}: {on if settings['on_receipt_enabled'] == '1' else off}",
+        callback_data=AdminCB(action="pay_tg_on_receipt_enabled"),
+    )
+    builder.button(text=t("ib_back", lang), callback_data=AdminCB(action="panel"))
+    builder.adjust(2, 1, 2, 1, 1, 1)
     return builder.as_markup()

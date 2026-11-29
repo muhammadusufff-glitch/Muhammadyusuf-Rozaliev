@@ -6,8 +6,21 @@ class Checkout(StatesGroup):
     address = State()
     phone = State()
     payment = State()
+    remote_phone = State()  # Kaspi masofaviy to'lov uchun raqam
     comment = State()
     confirm = State()
+
+
+class PaymentReceipt(StatesGroup):
+    """Mijoz to'lov chekini (skrinshot) yuborishi."""
+
+    waiting = State()
+
+
+class PaymentSetting(StatesGroup):
+    """Admin to'lov raqami / ismi / QR'ni o'zgartirishi."""
+
+    value = State()
 
 
 class Feedback(StatesGroup):
