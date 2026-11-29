@@ -14,7 +14,7 @@ from typing import Any, Mapping
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
-from aiogram.types import InlineKeyboardMarkup, Message, ReplyParameters
+from aiogram.types import InlineKeyboardMarkup, InputFile, Message, ReplyParameters
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.callbacks import StaffCB, TranslateCB
@@ -339,9 +339,12 @@ async def translate_order_card(bot: Bot, db: Database, order_id: int, chat_id: i
 
 
 async def send_receipt_to_staff(
-    bot: Bot, db: Database, config: Config, order: Mapping[str, Any], file_id: str, is_photo: bool
-) -> None:
-    """Mijoz yuborgan to'lov chekini xodimlarga "✅ To'lov olindi" tugmasi bilan yuboradi."""
+    bot: Bot, db: Database, config: Config, order: Mapping[str, Any], file_id: str | InputFile, is_photo: bool
+) -> str | None:
+    """Mijoz yuborgan to'lov chekini xodimlarga "✅ To'lov olindi" tugmasi bilan yuboradi.
+
+    `file_id` — Telegram fayli yoki saytdan yuklangan fayl (InputFile). Telegram'dagi fayl id sini qaytaradi.
+    """
     lang = order_lang(order)
     caption = t(
         "staff_receipt",
@@ -354,15 +357,19 @@ async def send_receipt_to_staff(
     if order["status"] == AWAITING_PAYMENT:
         builder.button(text=t("act_paid", lang), callback_data=StaffCB(order_id=order["id"], status=COOKING))
     markup = builder.as_markup() if order["status"] == AWAITING_PAYMENT else None
+    sent_id = file_id if isinstance(file_id, str) else None
     for chat_id in config.staff_chat_ids:
         try:
             if is_photo:
-                await bot.send_photo(chat_id, file_id, caption=caption, reply_markup=markup)
+                message = await bot.send_photo(chat_id, sent_id or file_id, caption=caption, reply_markup=markup)
+                sent_id = sent_id or (message.photo[-1].file_id if message.photo else None)
             else:
-                await bot.send_document(chat_id, file_id, caption=caption, reply_markup=markup)
+                message = await bot.send_document(chat_id, sent_id or file_id, caption=caption, reply_markup=markup)
+                sent_id = sent_id or (message.document.file_id if message.document else None)
             logger.info("🧾 Buyurtma №%s cheki chat %s ga yuborildi", order["id"], chat_id)
         except TelegramAPIError as exc:
             logger.error("❌ Buyurtma №%s chekini chat %s ga yuborib bo'lmadi: %s", order["id"], chat_id, exc)
+    return sent_id
 
 
 def _paid_button_kb(order: Mapping[str, Any], lang: str) -> InlineKeyboardMarkup:
@@ -373,6 +380,8 @@ def _paid_button_kb(order: Mapping[str, Any], lang: str) -> InlineKeyboardMarkup
 
 async def notify_invoice_sent(bot: Bot, db: Database, order: Mapping[str, Any]) -> None:
     """Admin "📤 Hisob yuborildi" ni bosganda mijozga: to'lang va chek yuboring / "✅ To'ladim"."""
+    if is_web_order(order):  # saytdagi mijoz bu xabarni sahifada ko'radi
+        return
     lang = await chat_lang(db, order["user_id"])
     text = t(
         "n_invoice_sent",
@@ -390,6 +399,8 @@ async def notify_invoice_sent(bot: Bot, db: Database, order: Mapping[str, Any]) 
 
 async def ask_online_payment(bot: Bot, db: Database, order: Mapping[str, Any]) -> None:
     """Admin naqd pulni qabul qilmasa: mijozga uzr va onlayn to'lov usullari."""
+    if is_web_order(order):
+        return
     lang = await chat_lang(db, order["user_id"])
     methods = enabled_methods(await load_settings(db), online_only=True)
     text = t("n_cash_refused", lang, id=order["id"])
