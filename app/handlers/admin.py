@@ -26,12 +26,14 @@ from app.keyboards import (
     cancel_kb,
     confirm_delete_kb,
     main_kb,
+    payment_settings_kb,
     skip_cancel_kb,
 )
 from app.orders import order_total, send_order_card, status_title
-from app.states import AddCategory, AddProduct, Broadcast, EditProduct, RenameCategory
+from app.payments import load_settings
+from app.states import AddCategory, AddProduct, Broadcast, EditProduct, PaymentSetting, RenameCategory
 from app.texts import DEFAULT_LANG, FLAGS, LANG_CODES, LANGUAGES, field_for, localized, t, variants
-from app.utils import escape, fmt_price, now_local, parse_price, show
+from app.utils import escape, fmt_price, normalize_phone, now_local, parse_price, show
 
 logger = logging.getLogger(__name__)
 
@@ -548,6 +550,111 @@ async def delete_product(call: CallbackQuery, callback_data: AdminCB, db: Databa
     await db.delete_product(product["id"])
     await call.answer(t("prod_deleted", lang))
     await show_category_products(call, db, product["category_id"], lang)
+
+
+# ---------- to'lov sozlamalari (Kaspi / Halyk raqami, ism, QR, udalenka) ----------
+
+PAY_FIELDS = {  # sozlama kaliti -> (turi, to'lov usuli nomi)
+    "kaspi_phone": ("phone", "pay_kaspi"),
+    "kaspi_name": ("name", "pay_kaspi"),
+    "kaspi_qr": ("qr", "pay_kaspi_qr"),
+    "halyk_phone": ("phone", "pay_halyk"),
+    "halyk_name": ("name", "pay_halyk"),
+}
+PAY_TOGGLES = ("remote_kaspi_enabled", "remote_halyk_enabled", "on_receipt_enabled")
+
+
+def payment_settings_text(settings: Mapping[str, str], lang: str) -> str:
+    not_filled = t("set_not_filled", lang)
+
+    def transfer(title_key: str, prefix: str) -> str:
+        phone = settings[f"{prefix}_phone"]
+        if not phone:
+            return f"{t(title_key, lang)}: {not_filled}"
+        return f"{t(title_key, lang)}: <code>{escape(phone)}</code>, {escape(settings[f'{prefix}_name'] or '—')}"
+
+    def switch(key: str) -> str:
+        return t("set_on" if settings[key] == "1" else "set_off", lang)
+
+    return "\n".join(
+        [
+            t("pay_settings_title", lang),
+            "",
+            transfer("pay_kaspi", "kaspi"),
+            f"{t('pay_kaspi_qr', lang)}: {t('set_qr_yes', lang) if settings['kaspi_qr'] else not_filled}",
+            transfer("pay_halyk", "halyk"),
+            f"{t('pay_remote_kaspi', lang)}: {switch('remote_kaspi_enabled')}",
+            f"{t('pay_remote_halyk', lang)}: {switch('remote_halyk_enabled')}",
+            f"{t('pay_on_receipt', lang)}: "
+            + t("set_cash_yes" if settings["on_receipt_enabled"] == "1" else "set_cash_no", lang),
+        ]
+    )
+
+
+@router.callback_query(AdminCB.filter(F.action == "payments"))
+async def payment_settings(call: CallbackQuery, state: FSMContext, db: Database, lang: str) -> None:
+    await state.clear()
+    settings = await load_settings(db)
+    await show(call, payment_settings_text(settings, lang), payment_settings_kb(settings, lang))
+    await call.answer()
+
+
+@router.callback_query(AdminCB.filter(F.action.in_({f"pay_tg_{key}" for key in PAY_TOGGLES})))
+async def toggle_payment_method(call: CallbackQuery, callback_data: AdminCB, db: Database, lang: str) -> None:
+    key = callback_data.action.removeprefix("pay_tg_")
+    settings = await load_settings(db)
+    await db.set_setting(key, "0" if settings[key] == "1" else "1")
+    settings = await load_settings(db)
+    await show(call, payment_settings_text(settings, lang), payment_settings_kb(settings, lang))
+    await call.answer(t("saved", lang))
+
+
+@router.callback_query(AdminCB.filter(F.action.in_({f"pay_set_{key}" for key in PAY_FIELDS})))
+async def edit_payment_start(
+    call: CallbackQuery, callback_data: AdminCB, state: FSMContext, bot: Bot, lang: str
+) -> None:
+    key = callback_data.action.removeprefix("pay_set_")
+    kind, title_key = PAY_FIELDS[key]
+    await state.set_state(PaymentSetting.value)
+    await state.update_data(key=key)
+    method = t(title_key, lang)
+    prompt = {
+        "phone": t("ask_set_phone", lang, method=method, example=COUNTRY.phone_example),
+        "name": t("ask_set_name", lang, method=method),
+        "qr": t("ask_set_qr", lang, method=method),
+    }[kind]
+    await bot.send_message(call.from_user.id, prompt, reply_markup=skip_cancel_kb(lang))
+    await call.answer()
+
+
+@router.message(PaymentSetting.value)
+async def edit_payment_finish(message: Message, state: FSMContext, db: Database, lang: str) -> None:
+    key = (await state.get_data())["key"]
+    kind = PAY_FIELDS[key][0]
+    skipped = message.text in SKIP if message.text else False
+    if kind == "phone":
+        value = "" if skipped else normalize_phone(message.text or "")
+        if value is None:
+            await message.answer(t("phone_bad", lang, example=COUNTRY.phone_example))
+            return
+    elif kind == "name":
+        if not message.text:
+            await message.answer(t("text_expected", lang))
+            return
+        value = "" if skipped else message.text.strip()[:60]
+    else:  # QR rasm
+        if message.photo:
+            value = message.photo[-1].file_id
+        elif skipped:
+            value = ""
+        else:
+            await message.answer(t("photo_invalid", lang))
+            return
+    await state.clear()
+    await db.set_setting(key, value)  # bo'sh qiymat — bu usul mijozlarga ko'rinmaydi
+    await message.answer(t("saved", lang), reply_markup=main_kb(lang, True))
+    settings = await load_settings(db)
+    await message.answer(payment_settings_text(settings, lang), reply_markup=payment_settings_kb(settings, lang))
 
 
 # ---------- xabar tarqatish ----------
