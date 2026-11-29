@@ -90,6 +90,16 @@ def _parse_float(name: str) -> float | None:
         raise ConfigError(f"{name}={raw} noto'g'ri. Masalan: {name}=52.6311") from None
 
 
+def _web_port() -> int | None:
+    """Sayt porti. Railway o'zi PORT beradi; WEB_ENABLED=0 bo'lsa sayt o'chiriladi."""
+    if _get("WEB_ENABLED", "1").lower() in {"0", "false", "no", "yo'q"}:
+        return None
+    raw = _get("PORT") or _get("WEB_PORT", "8080")
+    if not raw.isdigit() or not 0 < int(raw) < 65536:
+        raise ConfigError(f"PORT={raw} noto'g'ri. Masalan: WEB_PORT=8080")
+    return int(raw)
+
+
 def _db_path() -> str:
     # Railway'da Volume (disk) ulangan bo'lsa, baza o'sha yerda saqlanadi
     # va bot qayta ishga tushganda menyu/buyurtmalar o'chib ketmaydi.
@@ -122,6 +132,7 @@ class Config:
     timezone: str
     db_path: str
     seed_demo_menu: bool
+    web_port: int | None = None  # None — sayt o'chirilgan
 
     @property
     def staff_chat_ids(self) -> list[int]:
@@ -153,4 +164,5 @@ def load_config() -> Config:
         timezone=_get("TIMEZONE", COUNTRY.timezone),
         db_path=_db_path(),
         seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
+        web_port=_web_port(),
     )

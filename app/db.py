@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS orders (
     payment_phone   TEXT,
     paid            INTEGER NOT NULL DEFAULT 0,
     receipt_file_id TEXT,
+    source          TEXT,   -- NULL — botdan, 'web' — saytdan
+    web_key         TEXT,   -- saytdagi mijoz buyurtma holatini shu kalit bilan ko'radi
     created_at      TEXT NOT NULL
 );
 
@@ -120,6 +122,8 @@ NEW_COLUMNS = {
         "payment_phone",
         "paid INTEGER NOT NULL DEFAULT 0",
         "receipt_file_id",
+        "source",
+        "web_key",
     ),
     "order_items": NAME_COLUMNS,
     "order_messages": ("lang",),
@@ -281,6 +285,15 @@ class Database:
             sql += " AND is_available = 1"
         return await self._fetchall(sql + " ORDER BY id", (category_id,))
 
+    async def get_products(self, product_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
+        ids = list(dict.fromkeys(product_ids))
+        if not ids:
+            return {}
+        rows = await self._fetchall(
+            f"SELECT * FROM products WHERE id IN ({', '.join('?' for _ in ids)})", ids
+        )
+        return {row["id"]: row for row in rows}
+
     async def get_product(self, product_id: int) -> dict[str, Any] | None:
         return await self._fetchone("SELECT * FROM products WHERE id = ?", (product_id,))
 
@@ -355,7 +368,10 @@ class Database:
     # ---------- buyurtmalar ----------
 
     async def create_order(self, order: dict[str, Any], items: list[dict[str, Any]]) -> int:
-        """Buyurtmani saqlaydi va foydalanuvchi savatini tozalaydi (bitta tranzaksiyada)."""
+        """Buyurtmani saqlaydi va foydalanuvchi savatini tozalaydi (bitta tranzaksiyada).
+
+        Saytdan kelgan buyurtmada user_id = 0 va source = 'web' bo'ladi.
+        """
         async with self._lock:
             try:
                 cursor = await self.conn.execute(
@@ -363,8 +379,8 @@ class Database:
                     INSERT INTO orders (
                         user_id, customer_name, username, delivery_type, address, latitude,
                         longitude, phone, payment, comment, items_total, delivery_price, lang, after_hours,
-                        payment_phone, status, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        payment_phone, status, source, web_key, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order["user_id"],
@@ -383,6 +399,8 @@ class Database:
                         int(bool(order.get("after_hours"))),
                         order.get("payment_phone"),
                         order.get("status", "new"),
+                        order.get("source"),
+                        order.get("web_key"),
                         order["created_at"],
                     ),
                 )
@@ -406,7 +424,8 @@ class Database:
                         for item in items
                     ],
                 )
-                await self.conn.execute("DELETE FROM cart WHERE user_id = ?", (order["user_id"],))
+                if order["user_id"] > 0:  # saytdan kelgan buyurtmaning bot savati yo'q
+                    await self.conn.execute("DELETE FROM cart WHERE user_id = ?", (order["user_id"],))
                 await self.conn.commit()
             except Exception:
                 await self.conn.rollback()

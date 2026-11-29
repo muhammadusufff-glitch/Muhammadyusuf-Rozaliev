@@ -122,8 +122,16 @@ def order_details_text(
     return "\n".join(lines)
 
 
+def is_web_order(order: Mapping[str, Any]) -> bool:
+    """Buyurtma saytdan kelganmi (mijozning Telegram akkaunti yo'q)."""
+    return order.get("source") == "web"
+
+
 def staff_order_text(order: Mapping[str, Any], items: list[Mapping[str, Any]], lang: str) -> str:
-    customer = user_link(order["user_id"], order["customer_name"])
+    if is_web_order(order):
+        customer = f"{escape(order['customer_name'])} · {t('staff_from_site', lang)}"
+    else:
+        customer = user_link(order["user_id"], order["customer_name"])
     if order.get("username"):
         customer += f" (@{escape(order['username'])})"
     return (
@@ -282,6 +290,8 @@ async def refresh_staff_messages(bot: Bot, db: Database, order_id: int) -> None:
 
 
 async def notify_customer(bot: Bot, db: Database, config: Config, order: Mapping[str, Any]) -> None:
+    if is_web_order(order):  # saytdagi mijoz holatni sahifada ko'radi
+        return
     lang = await chat_lang(db, order["user_id"])
     text = customer_status_text(order, config, lang)
     if not text:
