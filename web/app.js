@@ -62,7 +62,7 @@
       sd_ready_dinein: 'Заказ готов — подаём к столу 🍽',
       f_payment: 'Оплата', pay_short_cash: 'наличные', pay_short_transfer: 'перевод', pay_short_remote: 'удалённая оплата', pay_short_qr: 'Kaspi QR',
       pay_kind_transfer: 'на номер Kaspi / Halyk, затем чек', pay_kind_qr: 'оплата по QR-коду', pay_kind_remote: 'счёт придёт на ваш номер', pay_kind_cash: 'курьеру или на кассе',
-      f_pay_phone: 'Номер в {bank} для счёта', prepay_note: 'Заказ начнём готовить после подтверждения оплаты.',
+      f_remote_bank: 'Через какой банк выставить счёт?', e_bank: 'Выберите банк', f_pay_phone: 'Номер в {bank} для счёта', prepay_note: 'Заказ начнём готовить после подтверждения оплаты.',
       payblock_title: 'Оплата · {total}', pay_by_number: 'Переведите на любой из номеров:', pay_receiver: 'Получатель: {name}', copy: 'Скопировать', copied: 'Номер скопирован',
       pay_qr_text: 'Отсканируйте QR-код в приложении Kaspi и оплатите.',
       pay_remote_wait: 'Мы выставим счёт в {bank} на номер {phone}. Когда счёт будет отправлен, здесь появится уведомление.',
@@ -144,7 +144,7 @@
       sd_ready_dinein: 'Тапсырыс дайын — үстелге әкелеміз 🍽',
       f_payment: 'Төлем', pay_short_cash: 'қолма-қол', pay_short_transfer: 'аударым', pay_short_remote: 'қашықтан төлеу', pay_short_qr: 'Kaspi QR',
       pay_kind_transfer: 'Kaspi / Halyk нөміріне, сосын чек', pay_kind_qr: 'QR-код арқылы төлем', pay_kind_remote: 'шот нөміріңізге келеді', pay_kind_cash: 'курьерге не кассада',
-      f_pay_phone: '{bank} шоты үшін нөмір', prepay_note: 'Тапсырыс төлем расталғаннан кейін дайындалады.',
+      f_remote_bank: 'Шотты қай банк арқылы жіберейік?', e_bank: 'Банкті таңдаңыз', f_pay_phone: '{bank} шоты үшін нөмір', prepay_note: 'Тапсырыс төлем расталғаннан кейін дайындалады.',
       payblock_title: 'Төлем · {total}', pay_by_number: 'Кез келген нөмірге аударыңыз:', pay_receiver: 'Алушы: {name}', copy: 'Көшіру', copied: 'Нөмір көшірілді',
       pay_qr_text: 'Kaspi қосымшасында QR-кодты сканерлеп, төлеңіз.',
       pay_remote_wait: 'Шотты {bank} — {phone} нөміріне жібереміз. Шот жіберілгенде, осында хабарлама шығады.',
@@ -226,7 +226,7 @@
       sd_ready_dinein: 'Buyurtma tayyor — stolga olib boramiz 🍽',
       f_payment: "To'lov", pay_short_cash: 'naqd', pay_short_transfer: 'perevod', pay_short_remote: 'udalyonka', pay_short_qr: 'Kaspi QR',
       pay_kind_transfer: "Kaspi / Halyk raqamiga, keyin chek", pay_kind_qr: "QR-kod orqali to'lov", pay_kind_remote: 'hisob raqamingizga keladi', pay_kind_cash: 'kuryerga yoki kassada',
-      f_pay_phone: '{bank} hisobi uchun raqam', prepay_note: "Buyurtma to'lov tasdiqlangandan keyin tayyorlanadi.",
+      f_remote_bank: 'Hisobni qaysi bank orqali yuboraylik?', e_bank: 'Bankni tanlang', f_pay_phone: '{bank} hisobi uchun raqam', prepay_note: "Buyurtma to'lov tasdiqlangandan keyin tayyorlanadi.",
       payblock_title: "To'lov · {total}", pay_by_number: "Istalgan raqamga o'tkazing:", pay_receiver: 'Qabul qiluvchi: {name}', copy: 'Nusxalash', copied: 'Raqam nusxalandi',
       pay_qr_text: "Kaspi ilovasida QR-kodni skanerlang va to'lang.",
       pay_remote_wait: 'Hisobni {bank} — {phone} raqamiga yuboramiz. Hisob yuborilganda shu yerda xabar chiqadi.',
@@ -333,7 +333,7 @@
     cart: sanitizeCart(store.get('cafe.cart', {})),
     order: store.get('cafe.order', null), // {id, key, ...holat}
     form: Object.assign(
-      { name: '', phone: '', address: '', delivery_type: 'delivery', arrive_in: null, table: '', payment: '', payment_phone: '', comment: '' },
+      { name: '', phone: '', address: '', delivery_type: 'delivery', arrive_in: null, table: '', payment: '', remote_bank: '', payment_phone: '', comment: '' },
       store.get('cafe.form', {}),
     ),
     view: 'cart',
@@ -410,6 +410,11 @@
   function infoVars() {
     const { cafe } = S.data;
     return { price: deliveryPrice(), phone: cafe.phone, address: cafe.address, hours: hoursText(), min: money(S.data.min_order), bot: cafe.bot_username, pay: payShort() };
+  }
+
+  function remoteBankTitle(pay) {
+    const bank = (pay.banks || []).find((b) => b.id === S.form.remote_bank);
+    return bank ? pick(bank.titles) : 'Kaspi / Halyk';
   }
 
   function selectedPayment() {
@@ -979,8 +984,15 @@
           </div>
         </fieldset>
         ${pay && pay.kind === 'remote' ? `
+        <fieldset class="field fieldset">
+          <legend class="field__label">${esc(t('f_remote_bank'))}</legend>
+          <div class="segmented${S.errors.remote_bank ? ' is-invalid' : ''}">
+            ${(pay.banks || []).map((b) => `<label><input type="radio" name="remote_bank" value="${esc(b.id)}" ${f.remote_bank === b.id ? 'checked' : ''}><span>${esc(pick(b.titles))}</span></label>`).join('')}
+          </div>
+          ${fieldError('remote_bank')}
+        </fieldset>
         <label class="field">
-          <span class="field__label">${esc(t('f_pay_phone', { bank: pick(pay.bank_titles) }))}</span>
+          <span class="field__label">${esc(t('f_pay_phone', { bank: remoteBankTitle(pay) }))}</span>
           <input class="input${S.errors.payment_phone ? ' is-invalid' : ''}" name="payment_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="${esc(S.data.phone_example)}" value="${esc(f.payment_phone || f.phone)}">
           ${fieldError('payment_phone')}
         </label>` : ''}
@@ -1011,8 +1023,11 @@
       if (f.arrive_in === 0 && table && !TABLE_RE.test(table)) errors.table = t('e_table');
     }
     const pay = selectedPayment();
-    if (pay && pay.kind === 'remote' && (f.payment_phone || f.phone).replace(/\D/g, '').length < 9) {
-      errors.payment_phone = t('e_pay_phone', { example: S.data.phone_example });
+    if (pay && pay.kind === 'remote') {
+      if (!(pay.banks || []).some((b) => b.id === f.remote_bank)) errors.remote_bank = t('e_bank');
+      if ((f.payment_phone || f.phone).replace(/\D/g, '').length < 9) {
+        errors.payment_phone = t('e_pay_phone', { example: S.data.phone_example });
+      }
     }
     return errors;
   }
@@ -1037,6 +1052,7 @@
       table: S.table || (S.form.arrive_in === 0 ? String(S.form.table || '').trim().replace(/^[№#]\s*/, '') : ''),
       arrive_in: S.table ? 0 : S.form.arrive_in,
       payment: S.form.payment,
+      bank: S.form.remote_bank,
       payment_phone: (S.form.payment_phone || S.form.phone).trim(),
       comment: S.form.comment.trim(),
       lang: S.lang,
@@ -1087,6 +1103,7 @@
       case 'address': S.errors.address = t('e_address'); break;
       case 'table': S.errors.table = t('e_table'); break;
       case 'arrival': S.errors.arrive_in = t('e_arrival'); break;
+      case 'bank': S.errors.remote_bank = t('e_bank'); break;
       case 'payment_phone': S.errors.payment_phone = t('e_pay_phone', { example: S.data.phone_example }); break;
       case 'payment': // admin to'lov usulini o'chirib qo'ygan — yangi ro'yxatni olamiz
         S.formError = t('e_payment');
@@ -1412,6 +1429,7 @@
     if (el.form && el.form.id === 'checkoutForm' && el.type === 'radio') {
       S.form[el.name] = el.name === 'arrive_in' ? Number(el.value) : el.value;
       if (el.name === 'arrive_in') delete S.errors.arrive_in;
+      if (el.name === 'remote_bank') delete S.errors.remote_bank;
       store.set('cafe.form', S.form);
       renderCheckout();
     }

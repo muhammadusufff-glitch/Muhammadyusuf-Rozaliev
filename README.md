@@ -30,7 +30,8 @@ tugmalari bilan kassir uni boshqa tilga o'giradi. Bot matnlari `app/texts.py` fa
 - 💳 To'lov (Qozog'iston):
   - 💸 Perevod — mijozga kafening Kaspi va/yoki Halyk raqami ko'rsatiladi (bank tanlash yo'q), mijoz
     o'tkazadi va chek skrinshotini yuboradi;
-  - 📲 Masofaviy to'lov (udalyonka) — mijoz raqamini yuboradi, admin Kaspi yoki Halyk'dan hisob jo'natib
+  - 📲 Masofaviy to'lov (udalyonka) — mijoz bankni (🔴 Kaspi yoki 🟢 Народный/Halyk) tanlaydi va raqamini
+    yuboradi, admin shu bankdan hisob jo'natib
     «📤 Счёт отправлен» ni bosadi, mijoz to'lab chek yuboradi yoki «✅ Я оплатил(а)» ni bosadi;
   - 💵 Naqd pul — admin umuman yoqib/o'chiradi va har bir buyurtma uchun «Наличные принимаем — готовить»
     yoki «Наличные не принимаем» (mijozga uzr va onlayn to'lov tugmalari boradi) deb qaror qiladi.
@@ -63,7 +64,7 @@ Alohida server yoki sozlash kerak emas — sayt botning o'zida ishlaydi.
 - 🔔 Mijoz buyurtma holatini saytning o'zida kuzatadi: xodim tugmani bosishi bilan sahifada yangilanadi.
 - 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi — mijoz oldindan ogohlantiriladi.
 - 💳 To'lov botdagidek: **perevod** (kafening Kaspi / Halyk raqamlari ko'rsatiladi), **udalyonka**
-  (mijoz raqamiga hisob yuboriladi) va **naqd**. Usullar botdagi "💳 To'lov sozlamalari" da yoqiladi.
+  (mijoz bankni — Kaspi yoki Народный — tanlaydi, raqamiga hisob yuboriladi) va **naqd**. Usullar botdagi "💳 To'lov sozlamalari" da yoqiladi.
   Oldindan to'lovda mijoz chek (rasm yoki PDF) yuboradi yoki «Я оплатил(а)» ni bosadi — xodimlarga
   «✅ Оплата получена — готовить» tugmasi bilan boradi.
 - 🍽 **Kafeda yeyish** (botda ham, saytda ham): yo'lda kelayotgan mijoz oldindan buyurtma beradi va qachon

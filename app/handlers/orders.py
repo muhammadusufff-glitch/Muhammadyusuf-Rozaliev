@@ -29,6 +29,7 @@ from app.payments import (
     REMOTE_METHODS,
     bank_title,
     enabled_methods,
+    is_allowed,
     load_settings,
     payment_instructions,
 )
@@ -161,7 +162,7 @@ async def choose_online_payment(
     """Naqd qabul qilinmaganda mijoz onlayn usulni tanlaydi."""
     order = await _own_unpaid_order(db, callback_data.order_id, call.from_user.id)
     methods = enabled_methods(await load_settings(db), online_only=True)
-    if not order or callback_data.method not in methods:
+    if not order or not is_allowed(callback_data.method, methods):
         await call.answer(t("order_not_found" if not order else "payment_invalid", lang), show_alert=True)
         return
     await call.answer()

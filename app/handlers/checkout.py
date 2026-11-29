@@ -20,6 +20,7 @@ from app.keyboards import (
     main_kb,
     payment_kb,
     phone_kb,
+    remote_bank_kb,
     skip_cancel_kb,
 )
 from app.orders import (
@@ -35,7 +36,9 @@ from app.payments import (
     NEEDS_RECEIPT,
     ON_RECEIPT,
     PREPAID,
+    REMOTE,
     REMOTE_METHODS,
+    REMOTE_OF_BANK,
     TITLE_KEYS,
     bank_title,
     enabled_methods,
@@ -230,11 +233,28 @@ async def choose_payment(message: Message, state: FSMContext, db: Database, lang
     if method not in methods:  # admin bu usulni o'chirib qo'ygan (yoki eski tugma bosildi)
         await message.answer(t("payment_invalid", lang), reply_markup=payment_kb(lang, methods))
         return
-    if method in REMOTE_METHODS:  # udalyonka: avval hisob yuboriladigan raqam kerak
-        await ask_remote_phone(message, state, method, lang)
+    if method in REMOTE_METHODS:  # udalyonka: avval bank, keyin hisob yuboriladigan raqam
+        await state.set_state(Checkout.remote_bank)
+        await message.answer(t("ask_remote_bank", lang), reply_markup=remote_bank_kb(lang))
         return
     await state.update_data(payment=method, payment_phone=None)
     await ask_comment(message, state, lang)
+
+
+@router.message(Checkout.remote_bank, F.text.in_(variants("bank_kaspi", "bank_halyk")))
+async def choose_remote_bank(message: Message, state: FSMContext, db: Database, lang: str) -> None:
+    bank = "kaspi" if message.text in variants("bank_kaspi") else "halyk"
+    methods = enabled_methods(await load_settings(db))
+    if REMOTE not in methods:  # admin udalyonkani shu orada o'chirib qo'ydi
+        await state.set_state(Checkout.payment)
+        await message.answer(t("payment_invalid", lang), reply_markup=payment_kb(lang, methods))
+        return
+    await ask_remote_phone(message, state, REMOTE_OF_BANK[bank], lang)
+
+
+@router.message(Checkout.remote_bank)
+async def remote_bank_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("choose_button", lang), reply_markup=remote_bank_kb(lang))
 
 
 async def ask_remote_phone(message: Message, state: FSMContext, method: str, lang: str) -> None:
