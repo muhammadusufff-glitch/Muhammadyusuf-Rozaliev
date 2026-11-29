@@ -81,6 +81,14 @@ Sayt fayllari `web/` papkasida: `index.html` (tuzilishi), `style.css` (ranglar �
 `app.js` (sayt matnlari uch tilda — fayl boshidagi `I18N`), `img/` (logotip va rasmlar).
 Kafe nomi, telefon, manzil, ish vaqti va yetkazish narxi `.env` dan (botdagi bilan bir xil) olinadi.
 
+**Google'da topilishi.** Saytda Google va Yandex uchun kerakli narsalar bor: `robots.txt`, `sitemap.xml`,
+sarlavha va tavsifda kafe nomi, shahar, manzil va telefon, hamda kafe ma'lumotlari (schema.org Restaurant).
+Google yangi saytni bir necha kun–hafta ichida o'zi topadi. Tezlashtirish uchun
+[Google Search Console](https://search.google.com/search-console) ga saytni qo'shing ("HTML-тег" usuli —
+kodni Railway Variables'ga `GOOGLE_SITE_VERIFICATION` qilib yozing) va `sitemap.xml` ni yuboring.
+Kafe uchun eng muhimi — **Google Maps (Google Business Profile)** va **2GIS** da kafeni ro'yxatdan
+o'tkazib, sayt havolasini qo'shish: odamlar "Beek Food Макинск" deb qidirganda kafe xaritada chiqadi.
+
 **Railway'da saytni internetga chiqarish:** servisni bosing → *Settings* → *Networking* →
 *Generate Domain*. Railway `https://...up.railway.app` manzil beradi — sayt shu yerda.
 O'z domeningiz bo'lsa (masalan `beekfood.kz`), o'sha joyda *Custom Domain* qo'shing va domen

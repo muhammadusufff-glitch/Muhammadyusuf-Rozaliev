@@ -529,6 +529,19 @@ _T: dict[str, tuple[str, str, str]] = {
         "SITE_URL=https://... жазыңыз.",
     ),
     "qr_photo_caption": ("🪑 {n}-stol", "🪑 Стол №{n}", "🪑 Үстел №{n}"),
+    "seo_title": (
+        "{cafe} — menyu, yetkazib berish va onlayn buyurtma{city}",
+        "{cafe} — меню, доставка и заказ онлайн{city}",
+        "{cafe} — мәзір, жеткізу және онлайн тапсырыс{city}",
+    ),
+    "seo_description": (
+        "{cafe}: menyu va narxlar, yetkazib berish, olib ketish va kafeda yeyish. Saytda bir daqiqada buyurtma bering. "
+        "Manzil: {address}. Tel.: {phone}.",
+        "{cafe}: меню и цены, доставка, самовывоз и еда в кафе. Закажите онлайн за минуту. "
+        "Адрес: {address}. Тел.: {phone}.",
+        "{cafe}: мәзір мен бағалар, жеткізу, алып кету және кафеде тамақтану. Сайттан бір минутта тапсырыс беріңіз. "
+        "Мекенжай: {address}. Тел.: {phone}.",
+    ),
     "qr_table_title": ("{n}-STOL", "СТОЛ №{n}", "ҮСТЕЛ №{n}"),
     "qr_scan": (
         "Kamerani qarating — menyu ochiladi",
