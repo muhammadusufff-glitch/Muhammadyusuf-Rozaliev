@@ -6,7 +6,8 @@ class Checkout(StatesGroup):
     address = State()
     phone = State()
     payment = State()
-    remote_phone = State()  # Kaspi masofaviy to'lov uchun raqam
+    remote_bank = State()  # udalyonka: Kaspi yoki Halyk
+    remote_phone = State()  # udalyonka: hisob yuboriladigan raqam
     comment = State()
     confirm = State()
 
@@ -15,6 +16,12 @@ class PaymentReceipt(StatesGroup):
     """Mijoz to'lov chekini (skrinshot) yuborishi."""
 
     waiting = State()
+
+
+class PaymentFix(StatesGroup):
+    """Naqd qabul qilinmaganda mijoz udalyonkani tanlab, raqamini yuboradi."""
+
+    remote_phone = State()
 
 
 class PaymentSetting(StatesGroup):

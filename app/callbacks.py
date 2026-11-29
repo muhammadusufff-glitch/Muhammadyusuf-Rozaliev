@@ -41,3 +41,10 @@ class TranslateCB(CallbackData, prefix="tr"):
 
     order_id: int
     lang: str
+
+
+class PayChoiceCB(CallbackData, prefix="pc"):
+    """Naqd qabul qilinmaganda mijoz onlayn to'lov usulini tanlaydi."""
+
+    order_id: int
+    method: str

@@ -8,9 +8,14 @@ from app.db import Database
 from app.orders import (
     AWAITING_PAYMENT,
     CANCELLED,
+    CASH_REFUSED,
     COOKING,
+    INVOICE_SENT,
+    NEW,
+    ask_online_payment,
     next_statuses,
     notify_customer,
+    notify_invoice_sent,
     order_lang,
     refresh_staff_messages,
     staff_cancel_confirm_kb,
@@ -18,6 +23,7 @@ from app.orders import (
     status_title,
     translate_order_card,
 )
+from app.payments import ON_RECEIPT, REMOTE_METHODS
 from app.texts import LANG_CODES, LANGUAGES, t
 from app.utils import safe_edit_markup
 
@@ -67,6 +73,29 @@ async def change_order_status(
     if target == "back":
         await safe_edit_markup(call, staff_order_kb(order, card_lang))
         await call.answer()
+        return
+    if target == INVOICE_SENT:  # udalyonka: admin bankdan hisob yubordi
+        if order["status"] != AWAITING_PAYMENT or order["payment"] not in REMOTE_METHODS or order["invoice_sent"]:
+            await call.answer(t("status_already_changed", lang), show_alert=True)
+            await refresh_staff_messages(bot, db, order["id"])
+            return
+        await db.set_invoice_sent(order["id"])
+        order = await db.get_order(order["id"])
+        await refresh_staff_messages(bot, db, order["id"])
+        await notify_invoice_sent(bot, db, order)  # mijozga: to'lang va chek yuboring
+        await call.answer(t("od_invoice_sent", lang))
+        return
+    if target == CASH_REFUSED:  # bu buyurtma uchun naqd qabul qilinmaydi
+        if order["status"] != NEW or order["payment"] != ON_RECEIPT or not await db.update_order_status(
+            order["id"], AWAITING_PAYMENT, expected_status=NEW
+        ):
+            await call.answer(t("status_already_changed", lang), show_alert=True)
+            await refresh_staff_messages(bot, db, order["id"])
+            return
+        order = await db.get_order(order["id"])
+        await refresh_staff_messages(bot, db, order["id"])
+        await ask_online_payment(bot, db, order)  # mijozga: uzr, onlayn to'lovni tanlang
+        await call.answer(t("act_cash_no", lang))
         return
     if target not in next_statuses(order):
         await call.answer(t("status_already_changed", lang), show_alert=True)

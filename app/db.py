@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS orders (
     payment_phone   TEXT,
     paid            INTEGER NOT NULL DEFAULT 0,
     receipt_file_id TEXT,
+    invoice_sent    INTEGER NOT NULL DEFAULT 0,  -- udalyonka: admin hisob (счёт) yubordimi
     source          TEXT,   -- NULL — botdan, 'web' — saytdan
     web_key         TEXT,   -- saytdagi mijoz buyurtma holatini shu kalit bilan ko'radi
     created_at      TEXT NOT NULL
@@ -122,6 +123,7 @@ NEW_COLUMNS = {
         "payment_phone",
         "paid INTEGER NOT NULL DEFAULT 0",
         "receipt_file_id",
+        "invoice_sent INTEGER NOT NULL DEFAULT 0",
         "source",
         "web_key",
     ),
@@ -471,6 +473,23 @@ class Database:
 
     async def set_order_paid(self, order_id: int) -> None:
         await self._execute("UPDATE orders SET paid = 1 WHERE id = ?", (order_id,))
+
+    async def set_invoice_sent(self, order_id: int) -> None:
+        await self._execute("UPDATE orders SET invoice_sent = 1 WHERE id = ?", (order_id,))
+
+    async def update_order_payment(self, order_id: int, payment: str, payment_phone: str | None = None) -> None:
+        """Mijoz to'lov usulini keyin tanlaganda (masalan, naqd qabul qilinmaganda)."""
+        await self._execute(
+            "UPDATE orders SET payment = ?, payment_phone = ?, invoice_sent = 0 WHERE id = ?",
+            (payment, payment_phone, order_id),
+        )
+
+    async def get_unpaid_order(self, user_id: int) -> dict[str, Any] | None:
+        """Mijozning eng oxirgi to'lanmagan buyurtmasi (chek kelganda qaysi buyurtmaga tegishli ekanini bilish uchun)."""
+        return await self._fetchone(
+            "SELECT * FROM orders WHERE user_id = ? AND status = 'awaiting_payment' ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        )
 
     async def set_order_receipt(self, order_id: int, file_id: str) -> None:
         await self._execute("UPDATE orders SET receipt_file_id = ? WHERE id = ?", (file_id, order_id))

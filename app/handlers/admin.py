@@ -561,7 +561,7 @@ PAY_FIELDS = {  # sozlama kaliti -> (turi, to'lov usuli nomi)
     "halyk_phone": ("phone", "pay_halyk"),
     "halyk_name": ("name", "pay_halyk"),
 }
-PAY_TOGGLES = ("remote_enabled", "on_receipt_enabled")
+PAY_TOGGLES = ("remote_kaspi_enabled", "remote_halyk_enabled", "on_receipt_enabled")
 
 
 def payment_settings_text(settings: Mapping[str, str], lang: str) -> str:
@@ -583,8 +583,10 @@ def payment_settings_text(settings: Mapping[str, str], lang: str) -> str:
             transfer("pay_kaspi", "kaspi"),
             f"{t('pay_kaspi_qr', lang)}: {t('set_qr_yes', lang) if settings['kaspi_qr'] else not_filled}",
             transfer("pay_halyk", "halyk"),
-            f"{t('pay_remote', lang)}: {switch('remote_enabled')}",
-            f"{t('pay_on_receipt', lang)}: {switch('on_receipt_enabled')}",
+            f"{t('pay_remote_kaspi', lang)}: {switch('remote_kaspi_enabled')}",
+            f"{t('pay_remote_halyk', lang)}: {switch('remote_halyk_enabled')}",
+            f"{t('pay_on_receipt', lang)}: "
+            + t("set_cash_yes" if settings["on_receipt_enabled"] == "1" else "set_cash_no", lang),
         ]
     )
 

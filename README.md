@@ -26,11 +26,14 @@ tugmalari bilan kassir uni boshqa tilga o'giradi. Bot matnlari `app/texts.py` fa
 - 🔔 Buyurtma holati o'zgarganda xabarnoma: qabul qilindi → tayyor → yo'lda → yakunlandi
 - 📦 Buyurtmalar tarixi, hali qabul qilinmagan buyurtmani bekor qilish
 - ℹ️ Kafe manzili (xaritada), ish vaqti, telefon; ✍️ fikr-mulohaza yuborish
-- 💳 To'lov: 🔴 Kaspi o'tkazma, 🔴 Kaspi QR, 🟢 Halyk (Народный) o'tkazma, 📲 Kaspi masofaviy to'lov
-  (удалёнка — bot mijozning Kaspi raqamini so'rab, adminga yuboradi) va xohlasa 💵 olganda to'lash.
-  Oldindan to'lanadigan buyurtma «💳 To'lov kutilmoqda» holatida turadi: mijoz chek skrinshotini yuboradi,
-  admin «✅ To'lov olindi — tayyorlash» ni bosgandan keyingina buyurtma tayyorlanadi.
-  Raqam, ism va QR — Admin panel → «💳 To'lov sozlamalari»
+- 💳 To'lov (Qozog'iston):
+  - 🔴 Kaspi o'tkazma, 🔴 Kaspi QR, 🟢 Halyk (Народный) o'tkazma — mijoz o'tkazadi va chek skrinshotini yuboradi;
+  - 📲 Masofaviy to'lov (udalyonka) — Kaspi yoki Halyk: mijoz raqamini yuboradi, admin bankdan hisob jo'natib
+    «📤 Счёт отправлен» ni bosadi, mijoz to'lab chek yuboradi yoki «✅ Я оплатил(а)» ni bosadi;
+  - 💵 Naqd pul — admin umuman yoqib/o'chiradi va har bir buyurtma uchun «Наличные принимаем — готовить»
+    yoki «Наличные не принимаем» (mijozga uzr va onlayn to'lov tugmalari boradi) deb qaror qiladi.
+  Oldindan to'lanadigan buyurtma «💳 Ожидает оплаты» holatida turadi va admin «✅ Оплата получена — готовить»
+  ni bosgandan keyingina tayyorlanadi. Raqam, ism, QR va kalitlar — Admin panel → «💳 To'lov sozlamalari».
 - 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi: mijoz oldindan ogohlantiriladi va unga avtomatik
   "Uzr, kafe hozir yopiq, ochilganda ko'rib chiqamiz" xabari boradi; xodim kartasida 🌙 belgisi bo'ladi
 

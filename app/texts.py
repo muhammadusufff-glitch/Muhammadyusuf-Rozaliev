@@ -338,17 +338,31 @@ _T: dict[str, tuple[str, str, str]] = {
     "pay_kaspi": ("🔴 Kaspi o'tkazma", "🔴 Kaspi перевод", "🔴 Kaspi аударым"),
     "pay_kaspi_qr": ("🔴 Kaspi QR", "🔴 Kaspi QR", "🔴 Kaspi QR"),
     "pay_halyk": ("🟢 Halyk o'tkazma", "🟢 Halyk (Народный) перевод", "🟢 Halyk аударым"),
-    "pay_remote": ("📲 Kaspi masofaviy to'lov", "📲 Kaspi удалённая оплата", "📲 Kaspi қашықтан төлеу"),
-    "pay_on_receipt": ("💵 Olganda to'lash", "💵 Оплата при получении", "💵 Алған кезде төлеу"),
+    "pay_remote": ("📲 Masofaviy to'lov (udalyonka)", "📲 Удалённая оплата", "📲 Қашықтан төлеу"),
+    "pay_remote_kaspi": ("📲 Kaspi masofaviy to'lov", "📲 Kaspi удалённая оплата", "📲 Kaspi қашықтан төлеу"),
+    "pay_remote_halyk": ("📲 Halyk masofaviy to'lov", "📲 Halyk удалённая оплата", "📲 Halyk қашықтан төлеу"),
+    "pay_on_receipt": ("💵 Naqd pul (olganda)", "💵 Наличные (при получении)", "💵 Қолма-қол (алған кезде)"),
+    "bank_kaspi": ("🔴 Kaspi", "🔴 Kaspi", "🔴 Kaspi"),
+    "bank_halyk": ("🟢 Halyk (Xalq banki)", "🟢 Halyk (Народный)", "🟢 Halyk (Халық банкі)"),
+    "ask_remote_bank": (
+        "📲 Qaysi bank orqali to'laysiz? Hisob (счёт) shu bank ilovasiga yuboriladi.",
+        "📲 Через какой банк оплатите? Счёт выставим в приложение этого банка.",
+        "📲 Қай банк арқылы төлейсіз? Шот осы банк қосымшасына жіберіледі.",
+    ),
+    "cash_off_note": (
+        "ℹ️ Hozir naqd pul qabul qilinmaydi — onlayn to'lovni tanlang.",
+        "ℹ️ Сейчас наличные не принимаем — выберите онлайн-оплату.",
+        "ℹ️ Қазір қолма-қол ақша қабылданбайды — онлайн төлемді таңдаңыз.",
+    ),
     "prepay_note": (
         "👨‍🍳 Buyurtma to'lov tasdiqlangandan keyin tayyorlanadi.",
         "👨‍🍳 Заказ начнём готовить после подтверждения оплаты.",
         "👨‍🍳 Тапсырыс төлем расталғаннан кейін дайындалады.",
     ),
     "ask_remote_phone": (
-        "📲 Kaspi'ga ulangan telefon raqamingizni yuboring — shu raqamga to'lov uchun hisob (счёт) yuboramiz.",
-        "📲 Отправьте номер телефона, привязанный к Kaspi, — мы выставим на него счёт для оплаты.",
-        "📲 Kaspi-ге байланған телефон нөміріңізді жіберіңіз — осы нөмірге төлем шотын жібереміз.",
+        "📲 {bank}'ga ulangan telefon raqamingizni yuboring — shu raqamga to'lov uchun hisob (счёт) yuboramiz.",
+        "📲 Отправьте номер телефона, привязанный к {bank}, — мы выставим на него счёт для оплаты.",
+        "📲 {bank} қосымшасына байланған телефон нөміріңізді жіберіңіз — осы нөмірге төлем шотын жібереміз.",
     ),
     "pay_title": (
         "💳 <b>Buyurtma №{id} uchun to'lov</b>\nSumma: <b>{total}</b>",
@@ -371,12 +385,49 @@ _T: dict[str, tuple[str, str, str]] = {
         "Төлегеннен кейін <b>чек скриншотын</b> осында жіберіңіз 📸",
     ),
     "pay_remote_info": (
-        "📲 Kaspi raqamingizga hisob (счёт) yuboramiz: <code>{phone}</code>\n"
-        "Kaspi.kz ilovasida <b>Уведомления</b> bo'limini oching va hisobni to'lang.",
-        "📲 Мы выставим счёт на ваш Kaspi: <code>{phone}</code>\n"
-        "Откройте приложение Kaspi.kz → <b>Уведомления</b> и оплатите счёт.",
-        "📲 Kaspi нөміріңізге шот жібереміз: <code>{phone}</code>\n"
-        "Kaspi.kz қосымшасында <b>Уведомления</b> бөлімін ашып, шотты төлеңіз.",
+        "📲 Hisobni (счёт) {bank} raqamingizga yuboramiz: <code>{phone}</code>\n"
+        "Hisob yuborilishi bilan sizga xabar beramiz 🔔",
+        "📲 Мы выставим счёт в {bank} на ваш номер: <code>{phone}</code>\n"
+        "Как только счёт будет отправлен, мы сообщим вам 🔔",
+        "📲 Шотты {bank} нөміріңізге жібереміз: <code>{phone}</code>\n"
+        "Шот жіберілген бойда сізге хабарлаймыз 🔔",
+    ),
+    "n_invoice_sent": (
+        "📤 Buyurtma №{id} uchun hisob {bank} ilovangizga yuborildi: <code>{phone}</code>\n"
+        "Summa: <b>{total}</b>\n\n"
+        "Ilovada hisobni to'lang va <b>chek skrinshotini</b> shu yerga yuboring 📸 yoki «✅ To'ladim» ni bosing.",
+        "📤 Счёт по заказу №{id} отправлен в ваше приложение {bank}: <code>{phone}</code>\n"
+        "Сумма: <b>{total}</b>\n\n"
+        "Оплатите счёт и отправьте сюда <b>скриншот чека</b> 📸 или нажмите «✅ Я оплатил(а)».",
+        "📤 №{id} тапсырыс бойынша шот {bank} қосымшаңызға жіберілді: <code>{phone}</code>\n"
+        "Сомасы: <b>{total}</b>\n\n"
+        "Шотты төлеп, <b>чек скриншотын</b> осында жіберіңіз 📸 немесе «✅ Төледім» басыңыз.",
+    ),
+    "ib_i_paid": ("✅ To'ladim", "✅ Я оплатил(а)", "✅ Төледім"),
+    "paid_claim_thanks": (
+        "🙏 Rahmat! To'lovni tekshiryapmiz — tasdiqlangach xabar beramiz.",
+        "🙏 Спасибо! Проверяем оплату — сообщим, как только подтвердим.",
+        "🙏 Рахмет! Төлемді тексеріп жатырмыз — расталған соң хабарлаймыз.",
+    ),
+    "staff_paid_claim": (
+        "💬 Mijoz buyurtma <b>№{id}</b> uchun to'laganini aytyapti ({method} · {total}). Tekshirib, tasdiqlang.",
+        "💬 Клиент сообщает, что оплатил заказ <b>№{id}</b> ({method} · {total}). Проверьте и подтвердите.",
+        "💬 Клиент <b>№{id}</b> тапсырысты төлегенін хабарлады ({method} · {total}). Тексеріп, растаңыз.",
+    ),
+    "n_cash_refused": (
+        "😔 Kechirasiz, hozir naqd pul qabul qila olmaymiz.\nBuyurtma №{id} uchun onlayn to'lov usulini tanlang 👇",
+        "😔 Извините, сейчас мы не можем принять наличные.\nВыберите, пожалуйста, онлайн-оплату для заказа №{id} 👇",
+        "😔 Кешіріңіз, қазір қолма-қол ақша қабылдай алмаймыз.\n№{id} тапсырыс үшін онлайн төлем тәсілін таңдаңыз 👇",
+    ),
+    "n_cash_cooking": (
+        "✅ Naqd to'lovni qabul qilamiz! Buyurtmangiz №{id} tayyorlanmoqda 👨‍🍳\nPulni buyurtmani olganingizda to'laysiz.",
+        "✅ Оплату наличными принимаем! Ваш заказ №{id} уже готовится 👨‍🍳\nОплатите при получении.",
+        "✅ Қолма-қол төлемді қабылдаймыз! №{id} тапсырысыңыз дайындалуда 👨‍🍳\nТөлемді алған кезде жасайсыз.",
+    ),
+    "staff_method_chosen": (
+        "💳 Mijoz buyurtma <b>№{id}</b> uchun to'lov usulini tanladi: {method}",
+        "💳 Клиент выбрал способ оплаты для заказа <b>№{id}</b>: {method}",
+        "💳 Клиент <b>№{id}</b> тапсырыс үшін төлем тәсілін таңдады: {method}",
     ),
     "pay_cooking_after": (
         "👨‍🍳 To'lov tasdiqlanishi bilan buyurtmangizni tayyorlashni boshlaymiz.",
@@ -403,10 +454,20 @@ _T: dict[str, tuple[str, str, str]] = {
     "od_pay_done": ("✅ to'langan", "✅ оплачено", "✅ төленді"),
     "od_receipt": ("🧾 Mijoz chek yubordi", "🧾 Клиент отправил чек", "🧾 Клиент чек жіберді"),
     "od_remote_phone": (
-        "📲 Kaspi hisob (счёт) yuborish raqami: <code>{v}</code>",
-        "📲 Выставить счёт Kaspi на номер: <code>{v}</code>",
-        "📲 Kaspi шотын жіберу нөмірі: <code>{v}</code>",
+        "📲 {bank} hisob (счёт) yuborish raqami: <code>{v}</code>",
+        "📲 Выставить счёт {bank} на номер: <code>{v}</code>",
+        "📲 {bank} шотын жіберу нөмірі: <code>{v}</code>",
     ),
+    "od_invoice_wait": ("📤 Hisob hali yuborilmagan", "📤 Счёт ещё не отправлен", "📤 Шот әлі жіберілмеді"),
+    "od_invoice_sent": ("📤 Hisob yuborildi ✅", "📤 Счёт отправлен ✅", "📤 Шот жіберілді ✅"),
+    "od_cash_refused": (
+        "❌ Naqd qabul qilinmadi — mijoz onlayn to'lovni tanlayapti",
+        "❌ Наличные не приняты — клиент выбирает онлайн-оплату",
+        "❌ Қолма-қол қабылданбады — клиент онлайн төлемді таңдауда",
+    ),
+    "act_invoice": ("📤 Hisob yuborildi", "📤 Счёт отправлен", "📤 Шот жіберілді"),
+    "act_cash_ok": ("✅ Naqd qabul — tayyorlash", "✅ Наличные принимаем — готовить", "✅ Қолма-қол қабылдаймыз — дайындау"),
+    "act_cash_no": ("💳 Naqd qabul qilmaymiz", "💳 Наличные не принимаем", "💳 Қолма-қол қабылдамаймыз"),
     "st_awaiting_payment": ("💳 To'lov kutilmoqda", "💳 Ожидает оплаты", "💳 Төлем күтілуде"),
     "act_paid": ("✅ To'lov olindi — tayyorlash", "✅ Оплата получена — готовить", "✅ Төлем алынды — дайындау"),
     "n_paid_cooking": (
@@ -429,6 +490,8 @@ _T: dict[str, tuple[str, str, str]] = {
     "set_not_filled": ("— kiritilmagan", "— не заполнено", "— толтырылмаған"),
     "set_qr_yes": ("✅ QR yuklangan", "✅ QR загружен", "✅ QR жүктелген"),
     "set_toggle": ("🔁 Yoqish / o'chirish", "🔁 Вкл / выкл", "🔁 Қосу / өшіру"),
+    "set_cash_yes": ("✅ qabul qilamiz", "✅ принимаем", "✅ қабылдаймыз"),
+    "set_cash_no": ("❌ qabul qilmaymiz", "❌ не принимаем", "❌ қабылдамаймыз"),
     "ask_set_phone": (
         "{method}\n\nYangi telefon raqamini yozing (masalan {example}).\n"
         "Bu usulni o'chirish uchun «⏭ O'tkazib yuborish» ni bosing.",

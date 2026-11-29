@@ -1,11 +1,17 @@
-"""To'lov usullari: Kaspi/Halyk o'tkazma, Kaspi QR, Kaspi masofaviy to'lov (удалёнка), olganda to'lash.
+"""To'lov usullari.
 
-Raqamlar, ismlar va QR rasmni admin "💳 To'lov sozlamalari" bo'limida o'zgartiradi (bazada saqlanadi).
-Baza bo'sh bo'lsa, Railway Variables'dagi KASPI_PHONE, KASPI_NAME, HALYK_PHONE, HALYK_NAME,
-PAYMENT_REMOTE (1/0), PAYMENT_ON_RECEIPT (1/0) qiymatlari ishlatiladi.
+- 🔴 Kaspi o'tkazma, 🟢 Halyk (Народный) o'tkazma, 🔴 Kaspi QR — mijoz o'tkazadi va chek yuboradi
+- 📲 Masofaviy to'lov (udalyonka) — Kaspi yoki Halyk: mijoz raqamini yuboradi, admin shu raqamga
+  hisob (счёт) jo'natib "📤 Hisob yuborildi" ni bosadi, mijoz to'lab chek yuboradi
+- 💵 Naqd pul — admin umuman yoqib/o'chirib qo'yadi va har bir buyurtma uchun "qabul qilamiz /
+  qabul qilmaymiz" deb qaror qiladi
 
 Oldindan to'lanadigan buyurtmalar "to'lov kutilmoqda" holatida turadi va admin
 "✅ To'lov olindi — tayyorlash" ni bosgandan keyingina tayyorlanadi.
+
+Raqamlar, ismlar, QR va kalitlarni admin "💳 To'lov sozlamalari" bo'limida o'zgartiradi (bazada).
+Baza bo'sh bo'lsa, Railway Variables'dagi KASPI_PHONE, KASPI_NAME, HALYK_PHONE, HALYK_NAME,
+PAYMENT_REMOTE (1/0) va PAYMENT_ON_RECEIPT (1/0) ishlatiladi.
 """
 from __future__ import annotations
 
@@ -16,20 +22,31 @@ from app.country import COUNTRY
 from app.texts import t, variants
 from app.utils import escape, fmt_price
 
-KASPI, KASPI_QR, HALYK, REMOTE, ON_RECEIPT = "kaspi", "kaspi_qr", "halyk", "remote", "cash"
-METHODS = (KASPI, KASPI_QR, HALYK, REMOTE, ON_RECEIPT)
-PREPAID = {KASPI, KASPI_QR, HALYK, REMOTE}  # tayyorlashdan oldin to'lanadi
-NEEDS_RECEIPT = {KASPI, KASPI_QR, HALYK}  # mijoz chek yuboradi
+KASPI, KASPI_QR, HALYK = "kaspi", "kaspi_qr", "halyk"
+REMOTE_KASPI, REMOTE_HALYK = "remote_kaspi", "remote_halyk"
+LEGACY_REMOTE = "remote"  # eski buyurtmalar (faqat Kaspi udalyonka bo'lgan paytdagi)
+ON_RECEIPT = "cash"
+METHODS = (KASPI, KASPI_QR, HALYK, REMOTE_KASPI, REMOTE_HALYK, ON_RECEIPT)
+REMOTE_METHODS = {REMOTE_KASPI, REMOTE_HALYK, LEGACY_REMOTE}
+PREPAID = {KASPI, KASPI_QR, HALYK} | REMOTE_METHODS  # tayyorlashdan oldin to'lanadi
+NEEDS_RECEIPT = {KASPI, KASPI_QR, HALYK}  # buyurtmadan keyin darhol chek so'raladi
+ONLINE = (KASPI, KASPI_QR, HALYK, REMOTE_KASPI, REMOTE_HALYK)
+
+BANK_OF = {REMOTE_KASPI: "kaspi", REMOTE_HALYK: "halyk", LEGACY_REMOTE: "kaspi"}
+REMOTE_OF_BANK = {"kaspi": REMOTE_KASPI, "halyk": REMOTE_HALYK}
 
 TITLE_KEYS = {
     KASPI: "pay_kaspi",
     KASPI_QR: "pay_kaspi_qr",
     HALYK: "pay_halyk",
-    REMOTE: "pay_remote",
+    REMOTE_KASPI: "pay_remote_kaspi",
+    REMOTE_HALYK: "pay_remote_halyk",
+    LEGACY_REMOTE: "pay_remote_kaspi",
     ON_RECEIPT: "pay_on_receipt",
-    "card": "btn_card",  # eski buyurtmalar uchun
+    "card": "btn_card",  # saytdan / eski buyurtmalar uchun
 }
 
+_KZ = COUNTRY.code == "KZ"
 # sozlama kaliti -> (Railway Variables nomi, standart qiymat)
 SETTING_DEFAULTS = {
     "kaspi_phone": ("KASPI_PHONE", ""),
@@ -37,9 +54,9 @@ SETTING_DEFAULTS = {
     "halyk_phone": ("HALYK_PHONE", ""),
     "halyk_name": ("HALYK_NAME", ""),
     "kaspi_qr": (None, ""),
-    # Qozog'istonda standart — faqat oldindan to'lov (Kaspi), O'zbekistonda — olganda to'lash
-    "remote_enabled": ("PAYMENT_REMOTE", "1" if COUNTRY.code == "KZ" else "0"),
-    "on_receipt_enabled": ("PAYMENT_ON_RECEIPT", "0" if COUNTRY.code == "KZ" else "1"),
+    "remote_kaspi_enabled": ("PAYMENT_REMOTE", "1" if _KZ else "0"),
+    "remote_halyk_enabled": ("PAYMENT_REMOTE", "1" if _KZ else "0"),
+    "on_receipt_enabled": ("PAYMENT_ON_RECEIPT", "1"),
 }
 
 
@@ -47,11 +64,9 @@ def payment_title(method: str, lang: str) -> str:
     return t(TITLE_KEYS.get(method, "pay_on_receipt"), lang)
 
 
-def method_from_text(text: str | None) -> str | None:
-    for method in METHODS:
-        if text in variants(TITLE_KEYS[method]):
-            return method
-    return None
+def bank_title(method_or_bank: str, lang: str) -> str:
+    bank = BANK_OF.get(method_or_bank, method_or_bank)
+    return t(f"bank_{bank}", lang)
 
 
 async def load_settings(db: Any) -> dict[str, str]:
@@ -65,7 +80,7 @@ async def load_settings(db: Any) -> dict[str, str]:
     return settings
 
 
-def enabled_methods(settings: Mapping[str, str]) -> list[str]:
+def enabled_methods(settings: Mapping[str, str], online_only: bool = False) -> list[str]:
     methods = []
     if settings["kaspi_phone"]:
         methods.append(KASPI)
@@ -73,11 +88,30 @@ def enabled_methods(settings: Mapping[str, str]) -> list[str]:
         methods.append(KASPI_QR)
     if settings["halyk_phone"]:
         methods.append(HALYK)
-    if settings["remote_enabled"] == "1":
-        methods.append(REMOTE)
-    if settings["on_receipt_enabled"] == "1":
+    if settings["remote_kaspi_enabled"] == "1":
+        methods.append(REMOTE_KASPI)
+    if settings["remote_halyk_enabled"] == "1":
+        methods.append(REMOTE_HALYK)
+    if settings["on_receipt_enabled"] == "1" and not online_only:
         methods.append(ON_RECEIPT)
-    return methods or [ON_RECEIPT]  # hech narsa sozlanmagan bo'lsa ham bot ishlayversin
+    if not methods and not online_only:
+        methods = [ON_RECEIPT]  # hech narsa sozlanmagan bo'lsa ham bot ishlayversin
+    return methods
+
+
+def payment_buttons(methods: list[str]) -> list[str]:
+    """To'lov qadamidagi tugmalar (matn kalitlari): udalyonkalar bitta "📲 Masofaviy to'lov" tugmasiga yig'iladi."""
+    keys = [TITLE_KEYS[m] for m in methods if m not in REMOTE_METHODS]
+    if any(m in REMOTE_METHODS for m in methods):
+        keys.insert(len([m for m in methods if m in (KASPI, KASPI_QR, HALYK)]), "pay_remote")
+    return keys
+
+
+def method_from_text(text: str | None) -> str | None:
+    for method in (KASPI, KASPI_QR, HALYK, ON_RECEIPT):
+        if text in variants(TITLE_KEYS[method]):
+            return method
+    return None
 
 
 def payment_instructions(order: Mapping[str, Any], settings: Mapping[str, str], lang: str) -> tuple[str, str | None]:
@@ -100,8 +134,9 @@ def payment_instructions(order: Mapping[str, Any], settings: Mapping[str, str], 
     elif method == KASPI_QR:
         lines.append(t("pay_qr", lang, method=title))
         photo = settings["kaspi_qr"] or None
-    elif method == REMOTE:
-        lines.append(t("pay_remote_info", lang, phone=escape(order.get("payment_phone") or order["phone"])))
+    elif method in REMOTE_METHODS:
+        phone = escape(order.get("payment_phone") or order["phone"])
+        lines.append(t("pay_remote_info", lang, bank=bank_title(method, lang), phone=phone))
     if method in NEEDS_RECEIPT:
         lines += ["", t("pay_send_receipt", lang)]
     lines += ["", t("pay_cooking_after", lang)]
