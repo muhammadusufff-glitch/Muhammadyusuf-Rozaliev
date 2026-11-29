@@ -499,7 +499,8 @@
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
-    if (S.data) document.title = t('page_title', { cafe: S.data.cafe.name });
+    if (!S.initialTitle) S.initialTitle = document.title; // server yozgan sarlavha (shahar bilan)
+    if (S.data) document.title = S.lang === S.data.default_lang ? S.initialTitle : t('page_title', { cafe: S.data.cafe.name });
   }
 
   function renderLangs() {

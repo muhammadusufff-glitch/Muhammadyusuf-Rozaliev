@@ -145,6 +145,7 @@ class Config:
     seed_demo_menu: bool
     web_port: int | None = None  # None — sayt o'chirilgan
     site_url: str = ""  # stol QR kodlari uchun sayt manzili
+    google_verification: str = ""  # Google Search Console tasdiq kodi (ixtiyoriy)
 
     @property
     def staff_chat_ids(self) -> list[int]:
@@ -178,4 +179,5 @@ def load_config() -> Config:
         seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
         web_port=_web_port(),
         site_url=_site_url(),
+        google_verification=_get("GOOGLE_SITE_VERIFICATION"),
     )

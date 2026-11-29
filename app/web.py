@@ -60,7 +60,7 @@ from app.payments import (
     payment_title,
     transfer_accounts,
 )
-from app.texts import DEFAULT_LANG, LANG_CODES, localized
+from app.texts import DEFAULT_LANG, LANG_CODES, localized, t
 from app.utils import is_open_now, normalize_phone, now_str
 
 logger = logging.getLogger(__name__)
@@ -191,11 +191,93 @@ async def order_for_customer(request: web.Request) -> dict[str, Any] | None:
 # ---------- sahifa ----------
 
 
+def base_url(request: web.Request) -> str:
+    """Saytning to'liq manzili: SITE_URL / Railway domeni, bo'lmasa so'rov kelgan manzil."""
+    config = request.app[CONFIG_KEY]
+    if config.site_url:
+        return config.site_url
+    proto = request.headers.get("X-Forwarded-Proto", request.scheme).split(",")[0].strip()
+    host = request.headers.get("X-Forwarded-Host", request.host).split(",")[0].strip()
+    return f"{proto}://{host}"
+
+
+def city_of(address: str) -> str:
+    """ "Макинск, ул. ..." -> "Макинск" (manzil shahar nomi bilan boshlansa)."""
+    first = re.split(r"[,;]", address or "", maxsplit=1)[0].strip()
+    first = re.sub(r"^(г\.|город|қ\.|sh\.|shahri)\s*", "", first, flags=re.IGNORECASE).strip()
+    if not first or first == "—" or any(ch.isdigit() for ch in first) or len(first) > 30 or "." in first:
+        return ""
+    return first
+
+
+def json_ld(config: Config, url: str) -> str:
+    """Google uchun kafe ma'lumotlari (schema.org Restaurant): nomi, manzili, telefoni, ish vaqti, menyusi."""
+    data: dict[str, Any] = {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": config.cafe_name,
+        "url": f"{url}/",
+        "image": f"{url}/static/img/share.jpg",
+        "telephone": config.cafe_phone,
+        "hasMenu": f"{url}/#menu",
+        "acceptsReservations": False,
+        "priceRange": COUNTRY.currency,
+        "address": {"@type": "PostalAddress", "streetAddress": config.cafe_address, "addressCountry": COUNTRY.code},
+    }
+    city = city_of(config.cafe_address)
+    if city:
+        data["address"]["addressLocality"] = city
+    if config.cafe_latitude is not None and config.cafe_longitude is not None:
+        data["geo"] = {"@type": "GeoCoordinates", "latitude": config.cafe_latitude, "longitude": config.cafe_longitude}
+    if config.always_open:
+        data["openingHours"] = "Mo-Su 00:00-23:59"
+    else:
+        close = f"{config.close_time:%H:%M}"
+        data["openingHours"] = f"Mo-Su {config.open_time:%H:%M}-{'23:59' if close == '00:00' else close}"
+    # "</" — <script> ichida xavfsiz bo'lishi uchun
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
 async def index(request: web.Request) -> web.Response:
     config = request.app[CONFIG_KEY]
+    url = base_url(request)
+    city = city_of(config.cafe_address)
+    values = {"cafe": config.cafe_name, "city": f" · {city}" if city else "", "address": config.cafe_address,
+              "phone": config.cafe_phone}
+    verification = (
+        f'\n  <meta name="google-site-verification" content="{html.escape(config.google_verification)}">'
+        if config.google_verification
+        else ""
+    )
     page = (WEB_DIR / "index.html").read_text(encoding="utf-8")
-    page = page.replace("%CAFE_NAME%", html.escape(config.cafe_name)).replace("%LANG%", DEFAULT_LANG)
+    for key, value in {
+        "%TITLE%": html.escape(t("seo_title", DEFAULT_LANG, **values)),
+        "%DESCRIPTION%": html.escape(t("seo_description", DEFAULT_LANG, **values)),
+        "%BASE_URL%": html.escape(url),
+        "%GOOGLE_VERIFICATION%": verification,
+        "%JSON_LD%": json_ld(config, url),
+        "%CAFE_NAME%": html.escape(config.cafe_name),
+        "%LANG%": DEFAULT_LANG,
+    }.items():
+        page = page.replace(key, value)
     return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+async def robots(request: web.Request) -> web.Response:
+    """Qidiruv tizimlariga (Google, Yandex): sahifani o'qish mumkin, API emas."""
+    text = f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base_url(request)}/sitemap.xml\n"
+    return web.Response(text=text, headers={"Cache-Control": "public, max-age=3600"})
+
+
+async def sitemap(request: web.Request) -> web.Response:
+    url = html.escape(base_url(request))
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{url}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n"
+        "</urlset>\n"
+    )
+    return web.Response(text=xml, content_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
 
 
 async def health(_: web.Request) -> web.Response:
@@ -565,6 +647,8 @@ def create_app(db: Database, config: Config, bot: Bot, bot_username: str | None 
     }
     app.router.add_get("/", index)
     app.router.add_get("/health", health)
+    app.router.add_get("/robots.txt", robots)
+    app.router.add_get("/sitemap.xml", sitemap)
     app.router.add_get("/api/menu", api_menu)
     app.router.add_get("/api/photo/{product_id}", api_photo)
     app.router.add_post("/api/orders", api_create_order)
