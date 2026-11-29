@@ -100,6 +100,17 @@ def _web_port() -> int | None:
     return int(raw)
 
 
+def _site_url() -> str:
+    """Sayt manzili (stol QR kodlari uchun). Railway'da domen yaratilsa, o'zi topiladi."""
+    url = _get("SITE_URL")
+    if not url:
+        domain = _get("RAILWAY_PUBLIC_DOMAIN")
+        url = f"https://{domain}" if domain else ""
+    if url and not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    return url.rstrip("/")
+
+
 def _db_path() -> str:
     # Railway'da Volume (disk) ulangan bo'lsa, baza o'sha yerda saqlanadi
     # va bot qayta ishga tushganda menyu/buyurtmalar o'chib ketmaydi.
@@ -133,6 +144,7 @@ class Config:
     db_path: str
     seed_demo_menu: bool
     web_port: int | None = None  # None — sayt o'chirilgan
+    site_url: str = ""  # stol QR kodlari uchun sayt manzili
 
     @property
     def staff_chat_ids(self) -> list[int]:
@@ -165,4 +177,5 @@ def load_config() -> Config:
         db_path=_db_path(),
         seed_demo_menu=_get("SEED_DEMO_MENU", "1").lower() in {"1", "true", "yes", "ha"},
         web_port=_web_port(),
+        site_url=_site_url(),
     )

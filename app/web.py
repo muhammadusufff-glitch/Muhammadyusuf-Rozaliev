@@ -5,10 +5,10 @@ admin botda menyuni o'zgartirsa, saytda ham darhol o'zgaradi. Saytdan kelgan buy
 xodimlarga botdagi buyurtma kabi karta bo'lib keladi, holat tugmalari ham o'sha.
 Mijoz buyurtma holatini sayt sahifasida kuzatib boradi.
 
-To'lov usullari botdagi "💳 To'lov sozlamalari" dan olinadi (Kaspi, Kaspi QR, Halyk,
-masofaviy to'lov, naqd). Oldindan to'lanadigan buyurtma "to'lov kutilmoqda" holatida turadi:
-mijoz saytda raqam/QR ni ko'radi, chek yuboradi yoki "To'ladim" ni bosadi, xodim esa
-"✅ To'lov olindi — tayyorlash" ni bosadi.
+To'lov usullari botdagi "💳 To'lov sozlamalari" dan olinadi (perevod, udalyonka, naqd).
+Oldindan to'lanadigan buyurtma "to'lov kutilmoqda" holatida turadi: mijoz saytda kafe
+raqamlarini ko'radi (yoki udalyonka hisobini kutadi), chek yuboradi yoki "To'ladim" ni bosadi,
+xodim esa "✅ To'lov olindi — tayyorlash" ni bosadi.
 
 Sahifa fayllari `web/` papkasida (index.html, style.css, app.js, rasmlar).
 """
@@ -34,8 +34,10 @@ from app.config import Config
 from app.country import COUNTRY
 from app.db import MAX_QUANTITY, Database
 from app.orders import (
+    ARRIVAL_CHOICES,
     AWAITING_PAYMENT,
     DELIVERY,
+    DINE_IN,
     NEW,
     PICKUP,
     notify_staff_order,
@@ -45,7 +47,6 @@ from app.orders import (
     send_receipt_to_staff,
 )
 from app.payments import (
-    BANK_OF,
     KASPI_QR,
     ON_RECEIPT,
     PREPAID,
@@ -54,6 +55,7 @@ from app.payments import (
     enabled_methods,
     load_settings,
     payment_title,
+    transfer_accounts,
 )
 from app.texts import DEFAULT_LANG, LANG_CODES, localized
 from app.utils import is_open_now, normalize_phone, now_str
@@ -62,6 +64,7 @@ logger = logging.getLogger(__name__)
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 EMOJI_PREFIX = re.compile(r"^([^\w\s(«\"']+)\s+(.+)$")
+TABLE_RE = re.compile(r"[0-9A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі-]{1,8}")
 
 # Bitta manzildan (IP) ko'pi bilan shuncha buyurtma, shuncha soniya ichida — spamdan himoya
 ORDER_LIMIT, ORDER_WINDOW = 5, 600
@@ -127,7 +130,7 @@ def payment_kind(method: str) -> str:
         return "qr"
     if method == ON_RECEIPT:
         return "cash"
-    return "transfer"  # Kaspi yoki Halyk o'tkazma
+    return "transfer"  # perevod (eski buyurtmalarda — Kaspi yoki Halyk o'tkazma)
 
 
 def payment_json(method: str) -> dict[str, Any]:
@@ -138,7 +141,6 @@ def payment_json(method: str) -> dict[str, Any]:
         "titles": all_langs(lambda lang: payment_title(method, lang)),
     }
     if method in REMOTE_METHODS:
-        item["bank"] = BANK_OF[method]
         item["bank_titles"] = all_langs(lambda lang: bank_title(method, lang))
     return item
 
@@ -319,11 +321,19 @@ async def api_create_order(request: web.Request) -> web.Response:
     if not phone:
         return error("phone")
     delivery_type = payload.get("delivery_type")
-    if delivery_type not in (DELIVERY, PICKUP):
+    if delivery_type not in (DELIVERY, PICKUP, DINE_IN):
         return error("bad_request")
     address = _text(payload, "address", 300) if delivery_type == DELIVERY else None
     if delivery_type == DELIVERY and len(address or "") < 5:
         return error("address")
+    table_no = arrive_in = None
+    if delivery_type == DINE_IN:  # kafeda yeyish: stol (QR dan yoki mijoz yozgan) va kelish vaqti
+        table_no = _text(payload, "table", 12).lstrip("№#").strip() or None
+        if table_no and not TABLE_RE.fullmatch(table_no):
+            return error("table")
+        arrive_in = 0 if table_no else payload.get("arrive_in")
+        if arrive_in not in ARRIVAL_CHOICES:
+            return error("arrival")
 
     # --- to'lov: faqat admin botda yoqib qo'ygan usullar ---
     payment = payload.get("payment")
@@ -351,6 +361,8 @@ async def api_create_order(request: web.Request) -> web.Response:
             "phone": phone,
             "payment": payment,
             "payment_phone": payment_phone,
+            "table_no": table_no,
+            "arrive_in": arrive_in,
             # oldindan to'lanadigan buyurtma to'lov tasdiqlanmaguncha tayyorlanmaydi
             "status": AWAITING_PAYMENT if payment in PREPAID else NEW,
             "comment": comment,
@@ -366,10 +378,11 @@ async def api_create_order(request: web.Request) -> web.Response:
     )
     history.append(moment)
     logger.info(
-        "🌐 Saytdan yangi buyurtma №%s (til: %s, to'lov: %s%s)",
+        "🌐 Saytdan yangi buyurtma №%s (til: %s, to'lov: %s%s%s)",
         order_id,
         lang,
         payment,
+        f", stol {table_no}" if table_no else "",
         ", kafe yopiq vaqtda" if after_hours else "",
     )
     try:
@@ -392,8 +405,10 @@ async def payment_info(request: web.Request, order: dict[str, Any]) -> dict[str,
     info: dict[str, Any] = {"kind": kind}
     if kind == "transfer":
         settings = await load_settings(request.app[DB_KEY])
-        info["phone"] = settings.get(f"{method}_phone") or ""
-        info["name"] = settings.get(f"{method}_name") or ""
+        info["accounts"] = [
+            {"bank_titles": all_langs(lambda lang, bank=bank: bank_title(bank, lang)), "phone": phone, "name": name}
+            for bank, phone, name in transfer_accounts(settings, method)
+        ]
     elif kind == "qr":
         info["qr"] = f"/api/orders/{order['id']}/qr?key={order['web_key']}"
     elif kind == "remote":
@@ -414,6 +429,8 @@ async def api_order_status(request: web.Request) -> web.Response:
             "id": order["id"],
             "status": order["status"],
             "delivery_type": order["delivery_type"],
+            "table": order.get("table_no"),
+            "arrive_in": order.get("arrive_in"),
             "items_total": order["items_total"],
             "delivery_price": order["delivery_price"],
             "total": order_total(order),

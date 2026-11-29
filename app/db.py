@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS orders (
     paid            INTEGER NOT NULL DEFAULT 0,
     receipt_file_id TEXT,
     invoice_sent    INTEGER NOT NULL DEFAULT 0,  -- udalyonka: admin hisob (счёт) yubordimi
+    table_no        TEXT,   -- kafeda yeyish: stol raqami (stoldagi QR yoki mijoz yozgan)
+    arrive_in       INTEGER,  -- kafeda yeyish: necha daqiqada keladi (0 — allaqachon kafeda)
     source          TEXT,   -- NULL — botdan, 'web' — saytdan
     web_key         TEXT,   -- saytdagi mijoz buyurtma holatini shu kalit bilan ko'radi
     created_at      TEXT NOT NULL
@@ -124,6 +126,8 @@ NEW_COLUMNS = {
         "paid INTEGER NOT NULL DEFAULT 0",
         "receipt_file_id",
         "invoice_sent INTEGER NOT NULL DEFAULT 0",
+        "table_no",
+        "arrive_in INTEGER",
         "source",
         "web_key",
     ),
@@ -381,8 +385,8 @@ class Database:
                     INSERT INTO orders (
                         user_id, customer_name, username, delivery_type, address, latitude,
                         longitude, phone, payment, comment, items_total, delivery_price, lang, after_hours,
-                        payment_phone, status, source, web_key, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        payment_phone, status, table_no, arrive_in, source, web_key, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order["user_id"],
@@ -401,6 +405,8 @@ class Database:
                         int(bool(order.get("after_hours"))),
                         order.get("payment_phone"),
                         order.get("status", "new"),
+                        order.get("table_no"),
+                        order.get("arrive_in"),
                         order.get("source"),
                         order.get("web_key"),
                         order["created_at"],

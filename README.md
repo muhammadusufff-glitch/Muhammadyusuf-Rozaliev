@@ -21,19 +21,21 @@ tugmalari bilan kassir uni boshqa tilga o'giradi. Bot matnlari `app/texts.py` fa
 - 🍽 Kategoriyalar bo'yicha menyu, taom rasmi, tavsifi va narxi
 - ➕/➖ bilan sonini tanlab savatga qo'shish
 - 🛒 Savat: sonini o'zgartirish, tozalash, umumiy summa
-- 🚚 Buyurtma berish: yetkazib berish (lokatsiya yoki yozma manzil) yoki olib ketish,
-  telefon raqam (bir bosishda yuborish yoki yozish), to'lov usuli (naqd / karta), izoh
+- 🚚 Buyurtma berish: yetkazib berish (lokatsiya yoki yozma manzil), olib ketish yoki 🍽 kafeda yeyish
+  (qachon kelishi: hozir / 15 / 30 / 60 daqiqa; allaqachon kafeda bo'lsa — stol raqami),
+  telefon raqam (bir bosishda yuborish yoki yozish), to'lov usuli, izoh
 - 🔔 Buyurtma holati o'zgarganda xabarnoma: qabul qilindi → tayyor → yo'lda → yakunlandi
 - 📦 Buyurtmalar tarixi, hali qabul qilinmagan buyurtmani bekor qilish
 - ℹ️ Kafe manzili (xaritada), ish vaqti, telefon; ✍️ fikr-mulohaza yuborish
 - 💳 To'lov (Qozog'iston):
-  - 🔴 Kaspi o'tkazma, 🔴 Kaspi QR, 🟢 Halyk (Народный) o'tkazma — mijoz o'tkazadi va chek skrinshotini yuboradi;
-  - 📲 Masofaviy to'lov (udalyonka) — Kaspi yoki Halyk: mijoz raqamini yuboradi, admin bankdan hisob jo'natib
+  - 💸 Perevod — mijozga kafening Kaspi va/yoki Halyk raqami ko'rsatiladi (bank tanlash yo'q), mijoz
+    o'tkazadi va chek skrinshotini yuboradi;
+  - 📲 Masofaviy to'lov (udalyonka) — mijoz raqamini yuboradi, admin Kaspi yoki Halyk'dan hisob jo'natib
     «📤 Счёт отправлен» ni bosadi, mijoz to'lab chek yuboradi yoki «✅ Я оплатил(а)» ni bosadi;
   - 💵 Naqd pul — admin umuman yoqib/o'chiradi va har bir buyurtma uchun «Наличные принимаем — готовить»
     yoki «Наличные не принимаем» (mijozga uzr va onlayn to'lov tugmalari boradi) deb qaror qiladi.
   Oldindan to'lanadigan buyurtma «💳 Ожидает оплаты» holatida turadi va admin «✅ Оплата получена — готовить»
-  ni bosgandan keyingina tayyorlanadi. Raqam, ism, QR va kalitlar — Admin panel → «💳 To'lov sozlamalari».
+  ni bosgandan keyingina tayyorlanadi. Raqam, ism va kalitlar — Admin panel → «💳 To'lov sozlamalari».
 - 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi: mijoz oldindan ogohlantiriladi va unga avtomatik
   "Uzr, kafe hozir yopiq, ochilganda ko'rib chiqamiz" xabari boradi; xodim kartasida 🌙 belgisi bo'ladi
 
@@ -60,10 +62,15 @@ Alohida server yoki sozlash kerak emas — sayt botning o'zida ishlaydi.
   «🌐 saytdan» belgisi va o'sha holat tugmalari bilan (`Qabul qilish`, `Tayyor`, ...).
 - 🔔 Mijoz buyurtma holatini saytning o'zida kuzatadi: xodim tugmani bosishi bilan sahifada yangilanadi.
 - 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi — mijoz oldindan ogohlantiriladi.
-- 💳 To'lov botdagidek: saytda botning "💳 To'lov sozlamalari" da yoqilgan usullar chiqadi (Kaspi o'tkazma,
-  Kaspi QR, Halyk, masofaviy to'lov, naqd). Oldindan to'lovda mijoz saytda raqam/QR ni ko'radi, chek
-  (rasm yoki PDF) yuboradi yoki «Я оплатил(а)» ni bosadi — bular xodimlarga «✅ Оплата получена — готовить»
-  tugmasi bilan boradi. Masofaviy to'lovda xodim «📤 Счёт отправлен» ni bossa, saytda ham ko'rinadi.
+- 💳 To'lov botdagidek: **perevod** (kafening Kaspi / Halyk raqamlari ko'rsatiladi), **udalyonka**
+  (mijoz raqamiga hisob yuboriladi) va **naqd**. Usullar botdagi "💳 To'lov sozlamalari" da yoqiladi.
+  Oldindan to'lovda mijoz chek (rasm yoki PDF) yuboradi yoki «Я оплатил(а)» ni bosadi — xodimlarga
+  «✅ Оплата получена — готовить» tugmasi bilan boradi.
+- 🍽 **Kafeda yeyish** (botda ham, saytda ham): yo'lda kelayotgan mijoz oldindan buyurtma beradi va qachon
+  kelishini tanlaydi (hozir / 15 / 30 / 60 daqiqa) — xodim kartasida "⏱ Придёт: через 30 мин (~13:50)".
+- 🪑 **Stol QR kodlari**: botning admin panelida «🪑 QR-коды для столов» → stollar sonini yozing → har bir
+  stol uchun chop etishga tayyor QR rasm keladi. Mijoz skanerlasa, telefonda darhol menyu ochiladi va
+  buyurtma "🪑 Стол №5" bilan keladi. Menyuni botda o'zgartirsangiz, QR'ni qayta chop etish shart emas.
 - 🛡 Narx har doim bazadan hisoblanadi (saytdagi narxni soxtalashtirib bo'lmaydi), bitta manzildan
   10 daqiqada 5 tadan ortiq buyurtma qabul qilinmaydi (spamdan himoya).
 - 📱 Telefon va kompyuter uchun moslashgan. Dizayn janob.io uslubida: qalin sarlavhalar, olovrang gradient,

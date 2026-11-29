@@ -3,10 +3,11 @@ from aiogram.fsm.state import State, StatesGroup
 
 class Checkout(StatesGroup):
     delivery_type = State()
+    arrival = State()  # kafeda yeyish: qachon keladi
+    table = State()  # kafeda yeyish: stol raqami
     address = State()
     phone = State()
     payment = State()
-    remote_bank = State()  # udalyonka: Kaspi yoki Halyk
     remote_phone = State()  # udalyonka: hisob yuboriladigan raqam
     comment = State()
     confirm = State()
@@ -28,6 +29,12 @@ class PaymentSetting(StatesGroup):
     """Admin to'lov raqami / ismi / QR'ni o'zgartirishi."""
 
     value = State()
+
+
+class TableQR(StatesGroup):
+    """Admin stol QR kodlarini yaratishi: nechta stol."""
+
+    count = State()
 
 
 class Feedback(StatesGroup):

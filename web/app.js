@@ -26,7 +26,7 @@
       fan_pay_t: 'Удобная оплата', fan_pay: '{pay}',
       how_title: 'Как заказать', step_label: 'Шаг {n}',
       s1_t: 'Выберите блюда', s1_1: 'Листайте меню по категориям', s1_2: 'Ищите блюдо по названию', s1_3: 'Корзина сохранится, даже если закроете сайт', s1_4: 'Меню то же, что в нашем Telegram-боте',
-      s2_t: 'Оформите заказ', s2_1: 'Укажите имя и телефон', s2_2: 'Доставка ({price}) или самовывоз', s2_3: 'Оплата: {pay}', s2_4: 'Комментарий: без лука, нужна сдача…',
+      s2_t: 'Оформите заказ', s2_1: 'Укажите имя и телефон', s2_2: 'Доставка ({price}), самовывоз или в кафе', s2_3: 'Оплата: {pay}', s2_4: 'Комментарий: без лука, нужна сдача…',
       s3_t: 'Кафе подтвердит', s3_1: 'Заказ сразу приходит на кассу', s3_2: 'Готовим сразу после подтверждения', s3_3: 'Кафе закрыто? Обработаем, как откроемся', s3_4: 'Есть вопрос? Позвоните: {phone}',
       s4_t: 'Получите заказ', s4_1: 'Статус обновляется прямо на сайте', s4_2: 'Готовится → Готов → В пути', s4_3: 'Курьер привезёт к двери', s4_4: 'Или заберите сами: {address}',
       marquee_title: 'В нашем меню',
@@ -54,10 +54,16 @@
       checkout: 'Оформить заказ', checkout_title: 'Оформление',
       f_name: 'Ваше имя', f_phone: 'Телефон', f_type: 'Как получить', type_delivery: 'Доставка', type_pickup: 'Самовывоз',
       f_address: 'Адрес доставки', f_address_ph: 'Улица, дом, подъезд, квартира', pickup_from: 'Заберите заказ по адресу: {address}',
-      f_payment: 'Оплата', pay_short_cash: 'наличные',
-      pay_kind_transfer: 'переведите и отправьте чек', pay_kind_qr: 'оплата по QR-коду', pay_kind_remote: 'счёт придёт на ваш номер', pay_kind_cash: 'при получении',
+      type_dinein: 'В кафе', type_dinein_sub: 'за столом', f_arrival: 'Когда придёте?',
+      arr_0: 'Я уже здесь', arr_15: 'Через 15 мин', arr_30: 'Через 30 мин', arr_60: 'Через час',
+      f_table: 'Номер стола', f_table_ph: 'например, 5', arrival_note: 'Приготовим к вашему приходу — сядете и сразу поедите горячим.',
+      table_chip: 'Стол №{n}', table_banner: 'Вы за столом №{n}. Выберите блюда — заказ принесём прямо к вам.',
+      table_note: 'Заказ принесём к столу №{n}.', e_table: 'Проверьте номер стола (коротко, например 5)', e_arrival: 'Выберите, когда придёте',
+      sd_ready_dinein: 'Заказ готов — подаём к столу 🍽',
+      f_payment: 'Оплата', pay_short_cash: 'наличные', pay_short_transfer: 'перевод', pay_short_remote: 'удалённая оплата', pay_short_qr: 'Kaspi QR',
+      pay_kind_transfer: 'на номер Kaspi / Halyk, затем чек', pay_kind_qr: 'оплата по QR-коду', pay_kind_remote: 'счёт придёт на ваш номер', pay_kind_cash: 'курьеру или на кассе',
       f_pay_phone: 'Номер в {bank} для счёта', prepay_note: 'Заказ начнём готовить после подтверждения оплаты.',
-      payblock_title: 'Оплата · {total}', pay_by_number: '{method} — по номеру:', pay_receiver: 'Получатель: {name}', copy: 'Скопировать', copied: 'Номер скопирован',
+      payblock_title: 'Оплата · {total}', pay_by_number: 'Переведите на любой из номеров:', pay_receiver: 'Получатель: {name}', copy: 'Скопировать', copied: 'Номер скопирован',
       pay_qr_text: 'Отсканируйте QR-код в приложении Kaspi и оплатите.',
       pay_remote_wait: 'Мы выставим счёт в {bank} на номер {phone}. Когда счёт будет отправлен, здесь появится уведомление.',
       pay_remote_sent: 'Счёт отправлен в приложение {bank} на номер {phone}. Оплатите его и отправьте чек.',
@@ -102,7 +108,7 @@
       fan_pay_t: 'Ыңғайлы төлем', fan_pay: '{pay}',
       how_title: 'Қалай тапсырыс беру керек', step_label: '{n}-қадам',
       s1_t: 'Тағамдарды таңдаңыз', s1_1: 'Мәзірді санаттар бойынша қараңыз', s1_2: 'Тағамды атауы бойынша іздеңіз', s1_3: 'Сайтты жапсаңыз да, себет сақталады', s1_4: 'Мәзір Telegram-ботымыздағымен бірдей',
-      s2_t: 'Тапсырысты рәсімдеңіз', s2_1: 'Атыңыз бен телефоныңызды жазыңыз', s2_2: 'Жеткізу ({price}) немесе өзіңіз алып кету', s2_3: 'Төлем: {pay}', s2_4: 'Түсініктеме: пиязсыз, қайтарым керек…',
+      s2_t: 'Тапсырысты рәсімдеңіз', s2_1: 'Атыңыз бен телефоныңызды жазыңыз', s2_2: 'Жеткізу ({price}), алып кету не кафеде', s2_3: 'Төлем: {pay}', s2_4: 'Түсініктеме: пиязсыз, қайтарым керек…',
       s3_t: 'Кафе растайды', s3_1: 'Тапсырыс бірден кассаға түседі', s3_2: 'Расталған бойда дайындаймыз', s3_3: 'Кафе жабық па? Ашылған бойда өңдейміз', s3_4: 'Сұрағыңыз бар ма? Қоңырау шалыңыз: {phone}',
       s4_t: 'Тапсырысты алыңыз', s4_1: 'Күйі сайттың өзінде жаңарып отырады', s4_2: 'Дайындалуда → Дайын → Жолда', s4_3: 'Курьер есігіңізге жеткізеді', s4_4: 'Немесе өзіңіз алып кетіңіз: {address}',
       marquee_title: 'Мәзірімізде',
@@ -130,10 +136,16 @@
       checkout: 'Тапсырыс беру', checkout_title: 'Рәсімдеу',
       f_name: 'Атыңыз', f_phone: 'Телефон', f_type: 'Алу тәсілі', type_delivery: 'Жеткізу', type_pickup: 'Өзім алып кетемін',
       f_address: 'Жеткізу мекенжайы', f_address_ph: 'Көше, үй, кіреберіс, пәтер', pickup_from: 'Тапсырысты мына мекенжайдан алыңыз: {address}',
-      f_payment: 'Төлем', pay_short_cash: 'қолма-қол',
-      pay_kind_transfer: 'аударып, чекті жіберіңіз', pay_kind_qr: 'QR-код арқылы төлем', pay_kind_remote: 'шот нөміріңізге келеді', pay_kind_cash: 'алған кезде',
+      type_dinein: 'Кафеде', type_dinein_sub: 'үстел басында', f_arrival: 'Қашан келесіз?',
+      arr_0: 'Осындамын', arr_15: '15 минуттан', arr_30: '30 минуттан', arr_60: '1 сағаттан',
+      f_table: 'Үстел нөмірі', f_table_ph: 'мысалы, 5', arrival_note: 'Келуіңізге дайындап қоямыз — отырып, ыстықтай жейсіз.',
+      table_chip: '№{n} үстел', table_banner: '№{n} үстел басындасыз. Тағам таңдаңыз — тапсырысты өзіңізге әкелеміз.',
+      table_note: 'Тапсырысты №{n} үстелге әкелеміз.', e_table: 'Үстел нөмірін тексеріңіз (қысқа, мысалы 5)', e_arrival: 'Қашан келетініңізді таңдаңыз',
+      sd_ready_dinein: 'Тапсырыс дайын — үстелге әкелеміз 🍽',
+      f_payment: 'Төлем', pay_short_cash: 'қолма-қол', pay_short_transfer: 'аударым', pay_short_remote: 'қашықтан төлеу', pay_short_qr: 'Kaspi QR',
+      pay_kind_transfer: 'Kaspi / Halyk нөміріне, сосын чек', pay_kind_qr: 'QR-код арқылы төлем', pay_kind_remote: 'шот нөміріңізге келеді', pay_kind_cash: 'курьерге не кассада',
       f_pay_phone: '{bank} шоты үшін нөмір', prepay_note: 'Тапсырыс төлем расталғаннан кейін дайындалады.',
-      payblock_title: 'Төлем · {total}', pay_by_number: '{method} — осы нөмірге:', pay_receiver: 'Алушы: {name}', copy: 'Көшіру', copied: 'Нөмір көшірілді',
+      payblock_title: 'Төлем · {total}', pay_by_number: 'Кез келген нөмірге аударыңыз:', pay_receiver: 'Алушы: {name}', copy: 'Көшіру', copied: 'Нөмір көшірілді',
       pay_qr_text: 'Kaspi қосымшасында QR-кодты сканерлеп, төлеңіз.',
       pay_remote_wait: 'Шотты {bank} — {phone} нөміріне жібереміз. Шот жіберілгенде, осында хабарлама шығады.',
       pay_remote_sent: 'Шот {bank} қосымшасына {phone} нөміріне жіберілді. Оны төлеп, чекті жіберіңіз.',
@@ -178,7 +190,7 @@
       fan_pay_t: "Qulay to'lov", fan_pay: '{pay}',
       how_title: 'Qanday buyurtma beriladi', step_label: '{n}-qadam',
       s1_t: 'Taomlarni tanlang', s1_1: "Menyuni toifalar bo'yicha ko'ring", s1_2: "Taomni nomi bo'yicha qidiring", s1_3: 'Saytni yopsangiz ham savat saqlanadi', s1_4: 'Menyu Telegram botimizdagi bilan bir xil',
-      s2_t: 'Buyurtmani rasmiylashtiring', s2_1: 'Ismingiz va telefoningizni yozing', s2_2: 'Yetkazib berish ({price}) yoki olib ketish', s2_3: "To'lov: {pay}", s2_4: 'Izoh: piyozsiz, qaytim kerak…',
+      s2_t: 'Buyurtmani rasmiylashtiring', s2_1: 'Ismingiz va telefoningizni yozing', s2_2: "Yetkazish ({price}), olib ketish yoki kafeda", s2_3: "To'lov: {pay}", s2_4: 'Izoh: piyozsiz, qaytim kerak…',
       s3_t: 'Kafe tasdiqlaydi', s3_1: 'Buyurtma darhol kassaga tushadi', s3_2: 'Tasdiqlangach darhol tayyorlaymiz', s3_3: "Kafe yopiqmi? Ochilishimiz bilan ko'rib chiqamiz", s3_4: "Savol bormi? Qo'ng'iroq qiling: {phone}",
       s4_t: 'Buyurtmani oling', s4_1: "Holati saytning o'zida yangilanadi", s4_2: "Tayyorlanmoqda → Tayyor → Yo'lda", s4_3: 'Kuryer eshigingizgacha olib keladi', s4_4: "Yoki o'zingiz olib keting: {address}",
       marquee_title: 'Menyumizda',
@@ -206,10 +218,16 @@
       checkout: 'Buyurtma berish', checkout_title: 'Rasmiylashtirish',
       f_name: 'Ismingiz', f_phone: 'Telefon', f_type: 'Qabul qilish usuli', type_delivery: 'Yetkazib berish', type_pickup: 'Olib ketish',
       f_address: 'Yetkazish manzili', f_address_ph: "Ko'cha, uy, podyezd, xonadon", pickup_from: 'Buyurtmani shu manzildan olib keting: {address}',
-      f_payment: "To'lov", pay_short_cash: 'naqd',
-      pay_kind_transfer: "o'tkazing va chekni yuboring", pay_kind_qr: "QR-kod orqali to'lov", pay_kind_remote: 'hisob raqamingizga keladi', pay_kind_cash: 'qabul qilganda',
+      type_dinein: 'Kafeda', type_dinein_sub: 'stolda', f_arrival: 'Qachon kelasiz?',
+      arr_0: 'Shu yerdaman', arr_15: '15 daqiqada', arr_30: '30 daqiqada', arr_60: '1 soatda',
+      f_table: 'Stol raqami', f_table_ph: 'masalan, 5', arrival_note: "Kelishingizga tayyorlab qo'yamiz — o'tirib, issiq holda yeysiz.",
+      table_chip: '{n}-stol', table_banner: "Siz {n}-stoldasiz. Taomlarni tanlang — buyurtmani o'zingizga olib kelamiz.",
+      table_note: 'Buyurtmani {n}-stolga olib kelamiz.', e_table: 'Stol raqamini tekshiring (qisqa, masalan 5)', e_arrival: 'Qachon kelishingizni tanlang',
+      sd_ready_dinein: 'Buyurtma tayyor — stolga olib boramiz 🍽',
+      f_payment: "To'lov", pay_short_cash: 'naqd', pay_short_transfer: 'perevod', pay_short_remote: 'udalyonka', pay_short_qr: 'Kaspi QR',
+      pay_kind_transfer: "Kaspi / Halyk raqamiga, keyin chek", pay_kind_qr: "QR-kod orqali to'lov", pay_kind_remote: 'hisob raqamingizga keladi', pay_kind_cash: 'kuryerga yoki kassada',
       f_pay_phone: '{bank} hisobi uchun raqam', prepay_note: "Buyurtma to'lov tasdiqlangandan keyin tayyorlanadi.",
-      payblock_title: "To'lov · {total}", pay_by_number: '{method} — shu raqamga:', pay_receiver: 'Qabul qiluvchi: {name}', copy: 'Nusxalash', copied: 'Raqam nusxalandi',
+      payblock_title: "To'lov · {total}", pay_by_number: "Istalgan raqamga o'tkazing:", pay_receiver: 'Qabul qiluvchi: {name}', copy: 'Nusxalash', copied: 'Raqam nusxalandi',
       pay_qr_text: "Kaspi ilovasida QR-kodni skanerlang va to'lang.",
       pay_remote_wait: 'Hisobni {bank} — {phone} raqamiga yuboramiz. Hisob yuborilganda shu yerda xabar chiqadi.',
       pay_remote_sent: "Hisob {bank} ilovasiga {phone} raqamiga yuborildi. Uni to'lang va chekni yuboring.",
@@ -262,6 +280,7 @@
     route: svg('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>'),
     leaf: svg('<path d="M12 21c-4-2-7-6-7-11 4 0 7 2 7 2s3-2 7-2c0 5-3 9-7 11Z"/><path d="M12 12v9"/>'),
     bag: svg('<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
+    chair: svg('<path d="M7 3v9h10V3"/><path d="M5 12h14v3H5z"/><path d="M7 15v6M17 15v6"/>'),
     copy: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
     clip: svg('<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>'),
   };
@@ -275,6 +294,8 @@
   const FINISHED = ['done', 'cancelled'];
   const POLL_MS = 12000;
   const ORDER_TTL_MS = 12 * 60 * 60 * 1000; // 12 soatdan keyin eski buyurtma sahifadan olib tashlanadi
+  const TABLE_TTL_MS = 4 * 60 * 60 * 1000; // stol QR'i 4 soat eslab qolinadi (sahifa yangilansa ham)
+  const TABLE_RE = /^[0-9A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі-]{1,8}$/;
   const SET_CATEGORY = /(^|[\s«"'])(сет|set|комбо|combo|kombo)/iu;
   const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -312,7 +333,7 @@
     cart: sanitizeCart(store.get('cafe.cart', {})),
     order: store.get('cafe.order', null), // {id, key, ...holat}
     form: Object.assign(
-      { name: '', phone: '', address: '', delivery_type: 'delivery', payment: '', payment_phone: '', comment: '' },
+      { name: '', phone: '', address: '', delivery_type: 'delivery', arrive_in: null, table: '', payment: '', payment_phone: '', comment: '' },
       store.get('cafe.form', {}),
     ),
     view: 'cart',
@@ -323,7 +344,25 @@
     formError: '',
     pollTimer: null,
     receiptState: '', // '' | 'sending' | 'error'
+    table: null, // stoldagi QR orqali kirilgan bo'lsa — stol raqami
   };
+
+  // Stoldagi QR: sayt "?table=5" bilan ochiladi — buyurtma shu stolga, kafeda yeyish uchun
+  function initTable() {
+    let fromUrl = null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      fromUrl = (params.get('table') || params.get('stol') || '').trim();
+    } catch (_) { /* eski brauzer */ }
+    if (fromUrl && TABLE_RE.test(fromUrl)) {
+      store.set('cafe.table', { n: fromUrl, at: Date.now() });
+      return { n: fromUrl, fresh: true };
+    }
+    const saved = store.get('cafe.table', null);
+    if (saved && TABLE_RE.test(String(saved.n)) && Date.now() - (saved.at || 0) < TABLE_TTL_MS) return { n: String(saved.n), fresh: false };
+    store.set('cafe.table', null);
+    return null;
+  }
 
   // ---------------------------------------------------------------- yordamchilar
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -364,10 +403,7 @@
 
   // To'lov usullarining qisqa nomlari: "Kaspi · Halyk · наличные"
   function payShort() {
-    const names = S.data.payments.map((m) => {
-      if (m.kind === 'cash') return t('pay_short_cash');
-      return (m.bank || m.id).startsWith('halyk') ? 'Halyk' : (m.kind === 'qr' ? 'Kaspi QR' : 'Kaspi');
-    });
+    const names = S.data.payments.map((m) => t(`pay_short_${m.kind}`));
     return [...new Set(names)].join(' · ');
   }
 
@@ -884,8 +920,12 @@
     if (!summary.lines.length) { S.view = 'cart'; renderCart(); return; }
     const f = S.form;
     const { cafe } = S.data;
+    if (S.table) f.delivery_type = 'dinein'; // stoldagi QR orqali — faqat kafeda yeyish
+    if (!['delivery', 'pickup', 'dinein'].includes(f.delivery_type)) f.delivery_type = 'delivery';
     const isDelivery = f.delivery_type === 'delivery';
+    const isDineIn = f.delivery_type === 'dinein';
     const deliveryNote = S.data.delivery_price ? `+${money(S.data.delivery_price)}` : t('free');
+    const arrivals = [0, 15, 30, 60];
     const pay = selectedPayment();
     if (pay) f.payment = pay.id; // admin o'chirgan usul tanlangan bo'lsa — birinchisiga o'tamiz
 
@@ -902,19 +942,36 @@
           <input class="input${S.errors.phone ? ' is-invalid' : ''}" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" required placeholder="${esc(S.data.phone_example)}" value="${esc(f.phone)}">
           ${fieldError('phone')}
         </label>
+        ${S.table ? `<div class="note note--table">${ICONS.chair}<span>${esc(t('table_note', { n: S.table }))}</span></div>` : `
         <fieldset class="field fieldset">
           <legend class="field__label">${esc(t('f_type'))}</legend>
-          <div class="segmented">
+          <div class="segmented segmented--3">
             <label><input type="radio" name="delivery_type" value="delivery" ${isDelivery ? 'checked' : ''}><span>${esc(t('type_delivery'))}<small>${esc(deliveryNote)}</small></span></label>
-            <label><input type="radio" name="delivery_type" value="pickup" ${isDelivery ? '' : 'checked'}><span>${esc(t('type_pickup'))}<small>${esc(t('free'))}</small></span></label>
+            <label><input type="radio" name="delivery_type" value="pickup" ${f.delivery_type === 'pickup' ? 'checked' : ''}><span>${esc(t('type_pickup'))}<small>${esc(t('free'))}</small></span></label>
+            <label><input type="radio" name="delivery_type" value="dinein" ${isDineIn ? 'checked' : ''}><span>${esc(t('type_dinein'))}<small>${esc(t('type_dinein_sub'))}</small></span></label>
           </div>
+        </fieldset>`}
+        ${isDineIn && !S.table ? `
+        <fieldset class="field fieldset">
+          <legend class="field__label">${esc(t('f_arrival'))}</legend>
+          <div class="segmented segmented--4${S.errors.arrive_in ? ' is-invalid' : ''}">
+            ${arrivals.map((n) => `<label><input type="radio" name="arrive_in" value="${n}" ${f.arrive_in === n ? 'checked' : ''}><span>${esc(t(`arr_${n}`))}</span></label>`).join('')}
+          </div>
+          ${fieldError('arrive_in')}
         </fieldset>
+        ${f.arrive_in === 0 ? `
+        <label class="field">
+          <span class="field__label">${esc(t('f_table'))} <small>${esc(t('optional'))}</small></span>
+          <input class="input${S.errors.table ? ' is-invalid' : ''}" name="table" inputmode="numeric" maxlength="8" placeholder="${esc(t('f_table_ph'))}" value="${esc(f.table)}">
+          ${fieldError('table')}
+        </label>` : ''}
+        ${f.arrive_in > 0 ? `<div class="note note--info">${ICONS.flame}<span>${esc(t('arrival_note'))}</span></div>` : ''}` : ''}
         ${isDelivery ? `
         <label class="field">
           <span class="field__label">${esc(t('f_address'))}</span>
           <textarea class="input${S.errors.address ? ' is-invalid' : ''}" name="address" rows="2" maxlength="300" autocomplete="street-address" placeholder="${esc(t('f_address_ph'))}">${esc(f.address)}</textarea>
           ${fieldError('address')}
-        </label>` : `<div class="note note--info">${ICONS.pin}<span>${esc(t('pickup_from', { address: cafe.address }))}</span></div>`}
+        </label>` : (f.delivery_type === 'pickup' ? `<div class="note note--info">${ICONS.pin}<span>${esc(t('pickup_from', { address: cafe.address }))}</span></div>` : '')}
         <fieldset class="field fieldset">
           <legend class="field__label">${esc(t('f_payment'))}</legend>
           <div class="segmented segmented--pay">
@@ -948,6 +1005,11 @@
     if (f.name.trim().length < 2) errors.name = t('e_name');
     if (f.phone.replace(/\D/g, '').length < 9) errors.phone = t('e_phone', { example: S.data.phone_example });
     if (f.delivery_type === 'delivery' && f.address.trim().length < 5) errors.address = t('e_address');
+    if (f.delivery_type === 'dinein' && !S.table) {
+      if (![0, 15, 30, 60].includes(f.arrive_in)) errors.arrive_in = t('e_arrival');
+      const table = String(f.table || '').trim().replace(/^[№#]\s*/, '');
+      if (f.arrive_in === 0 && table && !TABLE_RE.test(table)) errors.table = t('e_table');
+    }
     const pay = selectedPayment();
     if (pay && pay.kind === 'remote' && (f.payment_phone || f.phone).replace(/\D/g, '').length < 9) {
       errors.payment_phone = t('e_pay_phone', { example: S.data.phone_example });
@@ -972,6 +1034,8 @@
       phone: S.form.phone.trim(),
       delivery_type: S.form.delivery_type,
       address: S.form.address.trim(),
+      table: S.table || (S.form.arrive_in === 0 ? String(S.form.table || '').trim().replace(/^[№#]\s*/, '') : ''),
+      arrive_in: S.table ? 0 : S.form.arrive_in,
       payment: S.form.payment,
       payment_phone: (S.form.payment_phone || S.form.phone).trim(),
       comment: S.form.comment.trim(),
@@ -1021,6 +1085,8 @@
       case 'name': S.errors.name = t('e_name'); break;
       case 'phone': S.errors.phone = t('e_phone', { example: S.data.phone_example }); break;
       case 'address': S.errors.address = t('e_address'); break;
+      case 'table': S.errors.table = t('e_table'); break;
+      case 'arrival': S.errors.arrive_in = t('e_arrival'); break;
       case 'payment_phone': S.errors.payment_phone = t('e_pay_phone', { example: S.data.phone_example }); break;
       case 'payment': // admin to'lov usulini o'chirib qo'ygan — yangi ro'yxatni olamiz
         S.formError = t('e_payment');
@@ -1049,7 +1115,10 @@
   }
 
   function statusLine(order) {
-    if (order.status === 'ready') return t(order.delivery_type === 'pickup' ? 'sd_ready_pickup' : 'sd_ready_delivery');
+    if (order.status === 'ready') {
+      if (order.delivery_type === 'dinein') return t('sd_ready_dinein');
+      return t(order.delivery_type === 'pickup' ? 'sd_ready_pickup' : 'sd_ready_delivery');
+    }
     if (order.status === 'cancelled') return t('sd_cancelled', { phone: S.data.cafe.phone });
     if (order.status === 'cooking' && order.paid) return t('sd_cooking_paid');
     return t(`sd_${order.status}`);
@@ -1062,10 +1131,16 @@
     const method = pick(order.payment_titles);
     const parts = [];
     if (info.kind === 'transfer') {
-      parts.push(`<p>${esc(t('pay_by_number', { method }))}</p>
-        <div class="paybox__number"><strong>${esc(info.phone)}</strong>
-          <button class="icon-btn" type="button" data-copy="${esc(info.phone)}" aria-label="${esc(t('copy'))}">${ICONS.copy}</button></div>
-        ${info.name ? `<p class="paybox__muted">${esc(t('pay_receiver', { name: info.name }))}</p>` : ''}`);
+      const accounts = info.accounts || [];
+      if (accounts.length > 1) parts.push(`<p>${esc(t('pay_by_number'))}</p>`);
+      accounts.forEach((acc) => {
+        parts.push(`<div class="paybox__account">
+          <span class="paybox__bank">${esc(pick(acc.bank_titles))}</span>
+          <div class="paybox__number"><strong>${esc(acc.phone)}</strong>
+            <button class="icon-btn" type="button" data-copy="${esc(acc.phone)}" aria-label="${esc(t('copy'))}">${ICONS.copy}</button></div>
+          ${acc.name ? `<p class="paybox__muted">${esc(t('pay_receiver', { name: acc.name }))}</p>` : ''}
+        </div>`);
+      });
     } else if (info.kind === 'qr') {
       parts.push(`<img class="paybox__qr" src="${esc(info.qr)}" alt="Kaspi QR" width="220" height="220"><p>${esc(t('pay_qr_text'))}</p>`);
     } else if (info.kind === 'remote') {
@@ -1210,6 +1285,15 @@
   }
 
   // ---------------------------------------------------------------- hammasini chizish
+  function renderTable() {
+    const chip = $('#tableChip');
+    const banner = $('#tableBanner');
+    chip.hidden = banner.hidden = !S.table;
+    if (!S.table) return;
+    chip.innerHTML = `${ICONS.chair}<span>${esc(t('table_chip', { n: S.table }))}</span>`;
+    banner.innerHTML = `<span class="table-banner__icon">${ICONS.chair}</span><span>${esc(t('table_banner', { n: S.table }))}</span>`;
+  }
+
   function renderAll() {
     renderLangs();
     applyStaticTexts();
@@ -1225,6 +1309,7 @@
     renderInfo();
     renderCartIndicators(false);
     renderOrderChip();
+    renderTable();
     if (!$('#drawer').hidden) renderDrawer();
     observeReveals();
   }
@@ -1245,6 +1330,10 @@
       store.set('cafe.cart', S.cart);
       if (!S.lang || !data.languages.includes(S.lang)) S.lang = detectLang(data.languages);
       renderAll();
+      if (S.tableFresh) { // stoldagi QR skanerlandi — darhol menyuni ko'rsatamiz
+        S.tableFresh = false;
+        document.getElementById('menu').scrollIntoView({ block: 'start' });
+      }
     } catch (_) {
       if (quiet) return;
       $('#menuBody').innerHTML = `<div class="load-error"><p>${esc(t('menu_error'))}</p><button class="btn btn--fire" type="button" data-retry>${esc(t('retry'))}</button></div>`;
@@ -1305,7 +1394,7 @@
       if (S.data) renderMenu();
       return;
     }
-    if (el.form && el.form.id === 'checkoutForm' && el.name in S.form) {
+    if (el.form && el.form.id === 'checkoutForm' && el.name in S.form && el.type !== 'radio') {
       S.form[el.name] = el.value;
       store.set('cafe.form', S.form);
       if (S.errors[el.name]) {
@@ -1321,7 +1410,8 @@
     const el = event.target;
     if (el.id === 'receiptInput' && el.files && el.files[0]) { uploadReceipt(el.files[0]); return; }
     if (el.form && el.form.id === 'checkoutForm' && el.type === 'radio') {
-      S.form[el.name] = el.value;
+      S.form[el.name] = el.name === 'arrive_in' ? Number(el.value) : el.value;
+      if (el.name === 'arrive_in') delete S.errors.arrive_in;
       store.set('cafe.form', S.form);
       renderCheckout();
     }
@@ -1340,6 +1430,9 @@
 
   // ---------------------------------------------------------------- boshlash
   S.lang = detectLang(Object.keys(I18N));
+  const table = initTable();
+  S.table = table ? table.n : null;
+  S.tableFresh = Boolean(table && table.fresh);
   if (S.order && !(S.order.id && S.order.key && Date.now() - (S.order.placed_at || 0) < ORDER_TTL_MS)) forgetOrder();
   renderAll();
   observeReveals();

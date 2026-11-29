@@ -13,7 +13,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 from app.callbacks import AdminCB, CartCB, LangCB, MenuCB, MyOrderCB, PayChoiceCB
 from app.country import COUNTRY
-from app.payments import BANK_OF, TITLE_KEYS, payment_buttons
+from app.payments import TITLE_KEYS, payment_buttons
 from app.texts import FLAGS, LANG_CODES, LANGUAGES, language_choices, localized, t
 from app.utils import fmt_price, short
 
@@ -49,7 +49,20 @@ def skip_cancel_kb(lang: str) -> ReplyKeyboardMarkup:
 
 
 def delivery_type_kb(lang: str) -> ReplyKeyboardMarkup:
-    return _reply([[_btn("btn_delivery", lang), _btn("btn_pickup", lang)], [_btn("btn_cancel", lang)]])
+    return _reply(
+        [[_btn("btn_delivery", lang), _btn("btn_pickup", lang)], [_btn("btn_dinein", lang)], [_btn("btn_cancel", lang)]]
+    )
+
+
+def arrival_kb(lang: str) -> ReplyKeyboardMarkup:
+    """Kafeda yeyish: qachon keladi."""
+    return _reply(
+        [
+            [_btn("btn_here", lang)],
+            [_btn("btn_in_15", lang), _btn("btn_in_30", lang), _btn("btn_in_60", lang)],
+            [_btn("btn_cancel", lang)],
+        ]
+    )
 
 
 def location_kb(lang: str) -> ReplyKeyboardMarkup:
@@ -70,13 +83,6 @@ def phone_kb(lang: str, saved_phone: str | None = None) -> ReplyKeyboardMarkup:
 def payment_kb(lang: str, methods: list[str]) -> ReplyKeyboardMarkup:
     """To'lov usullari — faqat admin sozlagan (yoqilgan) usullar."""
     rows = [[KeyboardButton(text=t(key, lang))] for key in payment_buttons(methods)]
-    rows.append([_btn("btn_cancel", lang)])
-    return _reply(rows)
-
-
-def remote_bank_kb(lang: str, methods: list[str]) -> ReplyKeyboardMarkup:
-    """Udalyonka: Kaspi yoki Halyk."""
-    rows = [[KeyboardButton(text=t(f"bank_{BANK_OF[m]}", lang))] for m in methods]
     rows.append([_btn("btn_cancel", lang)])
     return _reply(rows)
 
@@ -229,9 +235,10 @@ def admin_panel_kb(lang: str) -> InlineKeyboardMarkup:
         ("adm_add_cat", "add_cat"),
         ("adm_broadcast", "broadcast"),
         ("adm_payments", "payments"),
+        ("adm_tables", "tables"),
     ):
         builder.button(text=t(key, lang), callback_data=AdminCB(action=action))
-    builder.adjust(2, 1, 2, 1, 1)
+    builder.adjust(2, 1, 2, 1, 1, 1)
     return builder.as_markup()
 
 
@@ -324,17 +331,15 @@ def payment_settings_kb(settings: Mapping[str, str], lang: str) -> InlineKeyboar
     builder = InlineKeyboardBuilder()
     builder.button(text=f"🔴 Kaspi · {t('set_phone', lang)}", callback_data=AdminCB(action="pay_set_kaspi_phone"))
     builder.button(text=f"🔴 Kaspi · {t('set_name', lang)}", callback_data=AdminCB(action="pay_set_kaspi_name"))
-    builder.button(text=f"🔴 Kaspi QR · {t('set_qr', lang)}", callback_data=AdminCB(action="pay_set_kaspi_qr"))
     builder.button(text=f"🟢 Halyk · {t('set_phone', lang)}", callback_data=AdminCB(action="pay_set_halyk_phone"))
     builder.button(text=f"🟢 Halyk · {t('set_name', lang)}", callback_data=AdminCB(action="pay_set_halyk_name"))
     on, off = t("set_on", lang), t("set_off", lang)
-    for key, title in (("remote_kaspi_enabled", "pay_remote_kaspi"), ("remote_halyk_enabled", "pay_remote_halyk")):
-        builder.button(
-            text=f"{t(title, lang)}: {on if settings[key] == '1' else off}",
-            callback_data=AdminCB(action=f"pay_tg_{key}"),
-        )
+    builder.button(
+        text=f"{t('pay_remote', lang)}: {on if settings['remote_enabled'] == '1' else off}",
+        callback_data=AdminCB(action="pay_tg_remote_enabled"),
+    )
     cash = t("set_cash_yes" if settings["on_receipt_enabled"] == "1" else "set_cash_no", lang)
     builder.button(text=f"💵 {cash}", callback_data=AdminCB(action="pay_tg_on_receipt_enabled"))
     builder.button(text=t("ib_back", lang), callback_data=AdminCB(action="panel"))
-    builder.adjust(2, 1, 2, 1, 1, 1, 1)
+    builder.adjust(2, 2, 1, 1, 1)
     return builder.as_markup()

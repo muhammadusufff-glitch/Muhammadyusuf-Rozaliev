@@ -8,7 +8,7 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramRetryAfter
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message
 
 from app.callbacks import AdminCB
 from app.config import Config
@@ -31,7 +31,8 @@ from app.keyboards import (
 )
 from app.orders import order_total, send_order_card, status_title
 from app.payments import load_settings
-from app.states import AddCategory, AddProduct, Broadcast, EditProduct, PaymentSetting, RenameCategory
+from app.states import AddCategory, AddProduct, Broadcast, EditProduct, PaymentSetting, RenameCategory, TableQR
+from app.table_qr import table_qr_png
 from app.texts import DEFAULT_LANG, FLAGS, LANG_CODES, LANGUAGES, field_for, localized, t, variants
 from app.utils import escape, fmt_price, normalize_phone, now_local, parse_price, show
 
@@ -552,41 +553,38 @@ async def delete_product(call: CallbackQuery, callback_data: AdminCB, db: Databa
     await show_category_products(call, db, product["category_id"], lang)
 
 
-# ---------- to'lov sozlamalari (Kaspi / Halyk raqami, ism, QR, udalenka) ----------
+# ---------- to'lov sozlamalari (perevod uchun Kaspi / Halyk raqami va ismi, udalyonka, naqd) ----------
 
-PAY_FIELDS = {  # sozlama kaliti -> (turi, to'lov usuli nomi)
-    "kaspi_phone": ("phone", "pay_kaspi"),
-    "kaspi_name": ("name", "pay_kaspi"),
-    "kaspi_qr": ("qr", "pay_kaspi_qr"),
-    "halyk_phone": ("phone", "pay_halyk"),
-    "halyk_name": ("name", "pay_halyk"),
+PAY_FIELDS = {  # sozlama kaliti -> (turi, bank nomi matni)
+    "kaspi_phone": ("phone", "bank_kaspi"),
+    "kaspi_name": ("name", "bank_kaspi"),
+    "halyk_phone": ("phone", "bank_halyk"),
+    "halyk_name": ("name", "bank_halyk"),
 }
-PAY_TOGGLES = ("remote_kaspi_enabled", "remote_halyk_enabled", "on_receipt_enabled")
+PAY_TOGGLES = ("remote_enabled", "on_receipt_enabled")
 
 
 def payment_settings_text(settings: Mapping[str, str], lang: str) -> str:
     not_filled = t("set_not_filled", lang)
 
-    def transfer(title_key: str, prefix: str) -> str:
-        phone = settings[f"{prefix}_phone"]
+    def account(bank: str) -> str:
+        phone = settings[f"{bank}_phone"]
         if not phone:
-            return f"{t(title_key, lang)}: {not_filled}"
-        return f"{t(title_key, lang)}: <code>{escape(phone)}</code>, {escape(settings[f'{prefix}_name'] or '—')}"
+            return f"  {t(f'bank_{bank}', lang)}: {not_filled}"
+        return f"  {t(f'bank_{bank}', lang)}: <code>{escape(phone)}</code>, {escape(settings[f'{bank}_name'] or '—')}"
 
-    def switch(key: str) -> str:
-        return t("set_on" if settings[key] == "1" else "set_off", lang)
-
+    remote = t("set_on" if settings["remote_enabled"] == "1" else "set_off", lang)
+    cash = t("set_cash_yes" if settings["on_receipt_enabled"] == "1" else "set_cash_no", lang)
     return "\n".join(
         [
             t("pay_settings_title", lang),
             "",
-            transfer("pay_kaspi", "kaspi"),
-            f"{t('pay_kaspi_qr', lang)}: {t('set_qr_yes', lang) if settings['kaspi_qr'] else not_filled}",
-            transfer("pay_halyk", "halyk"),
-            f"{t('pay_remote_kaspi', lang)}: {switch('remote_kaspi_enabled')}",
-            f"{t('pay_remote_halyk', lang)}: {switch('remote_halyk_enabled')}",
-            f"{t('pay_on_receipt', lang)}: "
-            + t("set_cash_yes" if settings["on_receipt_enabled"] == "1" else "set_cash_no", lang),
+            f"{t('pay_transfer_m', lang)} — {t('set_transfer_hint', lang)}",
+            account("kaspi"),
+            account("halyk"),
+            "",
+            f"{t('pay_remote', lang)}: {remote}",
+            f"{t('pay_on_receipt', lang)}: {cash}",
         ]
     )
 
@@ -621,7 +619,6 @@ async def edit_payment_start(
     prompt = {
         "phone": t("ask_set_phone", lang, method=method, example=COUNTRY.phone_example),
         "name": t("ask_set_name", lang, method=method),
-        "qr": t("ask_set_qr", lang, method=method),
     }[kind]
     await bot.send_message(call.from_user.id, prompt, reply_markup=skip_cancel_kb(lang))
     await call.answer()
@@ -637,24 +634,72 @@ async def edit_payment_finish(message: Message, state: FSMContext, db: Database,
         if value is None:
             await message.answer(t("phone_bad", lang, example=COUNTRY.phone_example))
             return
-    elif kind == "name":
+    else:  # qabul qiluvchining ismi
         if not message.text:
             await message.answer(t("text_expected", lang))
             return
         value = "" if skipped else message.text.strip()[:60]
-    else:  # QR rasm
-        if message.photo:
-            value = message.photo[-1].file_id
-        elif skipped:
-            value = ""
-        else:
-            await message.answer(t("photo_invalid", lang))
-            return
     await state.clear()
     await db.set_setting(key, value)  # bo'sh qiymat — bu usul mijozlarga ko'rinmaydi
     await message.answer(t("saved", lang), reply_markup=main_kb(lang, True))
     settings = await load_settings(db)
     await message.answer(payment_settings_text(settings, lang), reply_markup=payment_settings_kb(settings, lang))
+
+
+# ---------- stol QR kodlari ----------
+
+MAX_TABLES = 60
+
+
+@router.callback_query(AdminCB.filter(F.action == "tables"))
+async def tables_start(call: CallbackQuery, state: FSMContext, bot: Bot, config: Config, lang: str) -> None:
+    await state.clear()
+    await call.answer()
+    if not config.site_url:  # Railway'da domen hali yaratilmagan
+        await bot.send_message(call.from_user.id, t("tables_no_site", lang))
+        return
+    await state.set_state(TableQR.count)
+    await bot.send_message(call.from_user.id, t("ask_tables", lang), reply_markup=cancel_kb(lang))
+
+
+def _qr_batch(site_url: str, cafe_name: str, numbers: list[int]) -> list[bytes]:
+    return [table_qr_png(site_url, str(n), cafe_name) for n in numbers]
+
+
+@router.message(TableQR.count, F.text)
+async def tables_make(message: Message, state: FSMContext, bot: Bot, config: Config, lang: str) -> None:
+    raw = message.text.strip()
+    if not raw.isdigit() or not 1 <= int(raw) <= MAX_TABLES:
+        await message.answer(t("tables_bad", lang))
+        return
+    await state.clear()
+    count = int(raw)
+    await message.answer(t("tables_making", lang), reply_markup=main_kb(lang, True))
+    try:
+        for start in range(1, count + 1, 10):  # Telegram albomiga ko'pi bilan 10 ta rasm
+            numbers = list(range(start, min(start + 10, count + 1)))
+            images = await asyncio.to_thread(_qr_batch, config.site_url, config.cafe_name, numbers)
+            media = [
+                InputMediaPhoto(
+                    media=BufferedInputFile(png, filename=f"stol_{n}.png"),
+                    caption=t("qr_photo_caption", lang, n=n),
+                )
+                for n, png in zip(numbers, images)
+            ]
+            if len(media) == 1:
+                await message.answer_photo(media[0].media, caption=media[0].caption)
+            else:
+                await bot.send_media_group(message.chat.id, media)
+    except TelegramAPIError as exc:
+        logger.error("Stol QR kodlarini yuborib bo'lmadi: %s", exc)
+        await message.answer(t("tables_bad", lang))
+        return
+    await message.answer(t("tables_done", lang))
+
+
+@router.message(TableQR.count)
+async def tables_count_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("tables_bad", lang))
 
 
 # ---------- xabar tarqatish ----------

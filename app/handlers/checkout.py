@@ -1,6 +1,7 @@
-"""Buyurtma berish: yetkazish turi → manzil → telefon → to'lov → izoh → tasdiqlash."""
+"""Buyurtma berish: turi (yetkazish / olib ketish / kafeda) → manzil yoki kelish vaqti → telefon → to'lov → izoh → tasdiqlash."""
 
 import logging
+import re
 from typing import Any
 
 from aiogram import Bot, F, Router
@@ -12,22 +13,29 @@ from app.config import Config
 from app.country import COUNTRY
 from app.db import Database
 from app.keyboards import (
+    arrival_kb,
     confirm_kb,
     delivery_type_kb,
     location_kb,
     main_kb,
     payment_kb,
     phone_kb,
-    remote_bank_kb,
     skip_cancel_kb,
 )
-from app.orders import AWAITING_PAYMENT, DELIVERY, NEW, PICKUP, order_details_text, send_order_to_staff
+from app.orders import (
+    AWAITING_PAYMENT,
+    DELIVERY,
+    DINE_IN,
+    NEW,
+    PICKUP,
+    order_details_text,
+    send_order_to_staff,
+)
 from app.payments import (
     NEEDS_RECEIPT,
     ON_RECEIPT,
     PREPAID,
     REMOTE_METHODS,
-    REMOTE_OF_BANK,
     TITLE_KEYS,
     bank_title,
     enabled_methods,
@@ -40,6 +48,7 @@ from app.texts import t, variants
 from app.utils import fmt_price, is_open_now, normalize_phone, now_str, work_hours_text
 
 router = Router(name="checkout")
+TABLE_RE = re.compile(r"[0-9A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі-]{1,8}")
 logger = logging.getLogger(__name__)
 
 
@@ -90,6 +99,51 @@ async def choose_delivery(message: Message, state: FSMContext, config: Config, l
 async def choose_pickup(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     await state.update_data(delivery_type=PICKUP, address=None, latitude=None, longitude=None)
     await ask_phone(message, state, db, lang)
+
+
+@router.message(Checkout.delivery_type, F.text.in_(variants("btn_dinein")))
+async def choose_dine_in(message: Message, state: FSMContext, lang: str) -> None:
+    """Kafeda o'tirib yeyish: yo'lda kelayotgan mijoz oldindan buyurtma beradi."""
+    await state.update_data(delivery_type=DINE_IN, address=None, latitude=None, longitude=None, table_no=None)
+    await state.set_state(Checkout.arrival)
+    await message.answer(t("ask_arrival", lang), reply_markup=arrival_kb(lang))
+
+
+ARRIVAL_BUTTONS = {"btn_here": 0, "btn_in_15": 15, "btn_in_30": 30, "btn_in_60": 60}
+
+
+@router.message(Checkout.arrival, F.text.in_(variants(*ARRIVAL_BUTTONS)))
+async def choose_arrival(message: Message, state: FSMContext, db: Database, lang: str) -> None:
+    minutes = next(value for key, value in ARRIVAL_BUTTONS.items() if message.text in variants(key))
+    await state.update_data(arrive_in=minutes)
+    if minutes == 0:  # allaqachon kafeda — qaysi stolda o'tirganini so'raymiz
+        await state.set_state(Checkout.table)
+        await message.answer(t("ask_table", lang), reply_markup=skip_cancel_kb(lang))
+        return
+    await ask_phone(message, state, db, lang)
+
+
+@router.message(Checkout.arrival)
+async def arrival_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("choose_button", lang), reply_markup=arrival_kb(lang))
+
+
+@router.message(Checkout.table, F.text)
+async def choose_table(message: Message, state: FSMContext, db: Database, lang: str) -> None:
+    if message.text in variants("btn_skip"):
+        table = None
+    else:
+        table = message.text.strip().lstrip("№#").strip()
+        if not TABLE_RE.fullmatch(table):
+            await message.answer(t("table_bad", lang))
+            return
+    await state.update_data(table_no=table)
+    await ask_phone(message, state, db, lang)
+
+
+@router.message(Checkout.table)
+async def table_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("table_bad", lang))
 
 
 @router.message(Checkout.delivery_type)
@@ -169,44 +223,18 @@ async def save_phone(message: Message, state: FSMContext, db: Database, phone: s
 # ---------- 5. To'lov ----------
 
 
-@router.message(Checkout.payment, F.text.in_(variants(*TITLE_KEYS.values(), "pay_remote")))
+@router.message(Checkout.payment, F.text.in_(variants(*TITLE_KEYS.values())))
 async def choose_payment(message: Message, state: FSMContext, db: Database, lang: str) -> None:
     methods = enabled_methods(await load_settings(db))
-    if message.text in variants("pay_remote"):  # udalyonka: Kaspi yoki Halyk
-        remote = [m for m in methods if m in REMOTE_METHODS]
-        if not remote:
-            await message.answer(t("payment_invalid", lang), reply_markup=payment_kb(lang, methods))
-            return
-        if len(remote) == 1:
-            await ask_remote_phone(message, state, remote[0], lang)
-            return
-        await state.set_state(Checkout.remote_bank)
-        await message.answer(t("ask_remote_bank", lang), reply_markup=remote_bank_kb(lang, remote))
-        return
     method = method_from_text(message.text)
-    if method not in methods:  # admin bu usulni o'chirib qo'ygan
+    if method not in methods:  # admin bu usulni o'chirib qo'ygan (yoki eski tugma bosildi)
         await message.answer(t("payment_invalid", lang), reply_markup=payment_kb(lang, methods))
+        return
+    if method in REMOTE_METHODS:  # udalyonka: avval hisob yuboriladigan raqam kerak
+        await ask_remote_phone(message, state, method, lang)
         return
     await state.update_data(payment=method, payment_phone=None)
     await ask_comment(message, state, lang)
-
-
-@router.message(Checkout.remote_bank, F.text.in_(variants("bank_kaspi", "bank_halyk")))
-async def choose_remote_bank(message: Message, state: FSMContext, db: Database, lang: str) -> None:
-    bank = "kaspi" if message.text in variants("bank_kaspi") else "halyk"
-    method = REMOTE_OF_BANK[bank]
-    methods = enabled_methods(await load_settings(db))
-    if method not in methods:
-        await message.answer(t("payment_invalid", lang), reply_markup=payment_kb(lang, methods))
-        await state.set_state(Checkout.payment)
-        return
-    await ask_remote_phone(message, state, method, lang)
-
-
-@router.message(Checkout.remote_bank)
-async def remote_bank_invalid(message: Message, db: Database, lang: str) -> None:
-    remote = [m for m in enabled_methods(await load_settings(db)) if m in REMOTE_METHODS]
-    await message.answer(t("choose_button", lang), reply_markup=remote_bank_kb(lang, remote))
 
 
 async def ask_remote_phone(message: Message, state: FSMContext, method: str, lang: str) -> None:
@@ -315,6 +343,8 @@ async def confirm_order(message: Message, state: FSMContext, bot: Bot, db: Datab
             "phone": data["phone"],
             "payment": data["payment"],
             "payment_phone": data.get("payment_phone"),
+            "table_no": data.get("table_no") if data["delivery_type"] == DINE_IN else None,
+            "arrive_in": data.get("arrive_in") if data["delivery_type"] == DINE_IN else None,
             # oldindan to'lanadigan buyurtma to'lov tasdiqlanmaguncha tayyorlanmaydi
             "status": AWAITING_PAYMENT if data["payment"] in PREPAID else NEW,
             "comment": data.get("comment"),

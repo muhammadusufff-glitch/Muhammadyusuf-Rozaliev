@@ -56,6 +56,11 @@ _T: dict[str, tuple[str, str, str]] = {
     "btn_skip": ("⏭ O'tkazib yuborish", "⏭ Пропустить", "⏭ Өткізіп жіберу"),
     "btn_delivery": ("🚚 Yetkazib berish", "🚚 Доставка", "🚚 Жеткізу"),
     "btn_pickup": ("🏃 Olib ketish", "🏃 Самовывоз", "🏃 Өзім алып кетемін"),
+    "btn_dinein": ("🍽 Kafeda yeyman", "🍽 Поем в кафе", "🍽 Кафеде жеймін"),
+    "btn_here": ("🪑 Allaqachon kafedaman", "🪑 Я уже в кафе", "🪑 Мен кафедемін"),
+    "btn_in_15": ("⏱ 15 daqiqada", "⏱ Через 15 мин", "⏱ 15 минуттан кейін"),
+    "btn_in_30": ("⏱ 30 daqiqada", "⏱ Через 30 мин", "⏱ 30 минуттан кейін"),
+    "btn_in_60": ("⏱ 1 soatda", "⏱ Через час", "⏱ 1 сағаттан кейін"),
     "btn_location": ("📍 Joylashuvni yuborish", "📍 Отправить геолокацию", "📍 Геолокация жіберу"),
     "btn_phone": ("📱 Raqamni yuborish", "📱 Отправить номер", "📱 Нөмірді жіберу"),
     "btn_cash": ("💵 Naqd pul", "💵 Наличные", "💵 Қолма-қол ақша"),
@@ -339,11 +344,23 @@ _T: dict[str, tuple[str, str, str]] = {
     "pay_kaspi_qr": ("🔴 Kaspi QR", "🔴 Kaspi QR", "🔴 Kaspi QR"),
     "pay_halyk": ("🟢 Halyk o'tkazma", "🟢 Halyk (Народный) перевод", "🟢 Halyk аударым"),
     "pay_remote": ("📲 Masofaviy to'lov (udalyonka)", "📲 Удалённая оплата", "📲 Қашықтан төлеу"),
+    "pay_transfer_m": ("💸 Perevod (o'tkazma)", "💸 Перевод", "💸 Аударым"),
     "pay_remote_kaspi": ("📲 Kaspi masofaviy to'lov", "📲 Kaspi удалённая оплата", "📲 Kaspi қашықтан төлеу"),
     "pay_remote_halyk": ("📲 Halyk masofaviy to'lov", "📲 Halyk удалённая оплата", "📲 Halyk қашықтан төлеу"),
     "pay_on_receipt": ("💵 Naqd pul (olganda)", "💵 Наличные (при получении)", "💵 Қолма-қол (алған кезде)"),
     "bank_kaspi": ("🔴 Kaspi", "🔴 Kaspi", "🔴 Kaspi"),
     "bank_halyk": ("🟢 Halyk (Xalq banki)", "🟢 Halyk (Народный)", "🟢 Halyk (Халық банкі)"),
+    "bank_any": ("Kaspi / Halyk", "Kaspi / Halyk", "Kaspi / Halyk"),
+    "pay_no_account": (
+        "Raqamni kafedan so'rang — tez orada yozamiz.",
+        "Реквизиты уточните у кафе — мы скоро напишем.",
+        "Деректемелерді кафеден сұраңыз — жақында жазамыз.",
+    ),
+    "set_transfer_hint": (
+        "mijozga shu raqamlar ko'rsatiladi:",
+        "клиенту показываются эти номера:",
+        "клиентке осы нөмірлер көрсетіледі:",
+    ),
     "ask_remote_bank": (
         "📲 Qaysi bank orqali to'laysiz? Hisob (счёт) shu bank ilovasiga yuboriladi.",
         "📲 Через какой банк оплатите? Счёт выставим в приложение этого банка.",
@@ -477,6 +494,47 @@ _T: dict[str, tuple[str, str, str]] = {
     ),
     # ---------- admin: to'lov sozlamalari ----------
     "adm_payments": ("💳 To'lov sozlamalari", "💳 Настройки оплаты", "💳 Төлем баптаулары"),
+    "adm_tables": ("🪑 Stol QR kodlari", "🪑 QR-коды для столов", "🪑 Үстел QR-кодтары"),
+    "ask_tables": (
+        "🪑 Kafeda nechta stol bor? Sonini yozing (masalan 10) — har bir stol uchun QR kod yuboraman.\n\n"
+        "Mijoz QR'ni skanerlasa, sayt menyusi ochiladi va buyurtma shu stol raqami bilan keladi.",
+        "🪑 Сколько столов в кафе? Напишите число (например 10) — пришлю QR-код для каждого стола.\n\n"
+        "Клиент сканирует QR — на телефоне открывается меню, а заказ приходит с номером стола.",
+        "🪑 Кафеде қанша үстел бар? Санын жазыңыз (мысалы 10) — әр үстелге QR-код жіберемін.\n\n"
+        "Клиент QR-ды сканерлесе, телефонда мәзір ашылады, ал тапсырыс үстел нөмірімен келеді.",
+    ),
+    "tables_bad": (
+        "1 dan 60 gacha son yozing, masalan: 10",
+        "Напишите число от 1 до 60, например: 10",
+        "1-ден 60-қа дейін сан жазыңыз, мысалы: 10",
+    ),
+    "tables_making": ("⏳ QR kodlar tayyorlanmoqda...", "⏳ Готовлю QR-коды...", "⏳ QR-кодтар дайындалуда..."),
+    "tables_done": (
+        "✅ Tayyor! Rasmlarni chop eting va har bir stolga o'z QR kodini qo'ying.\n\n"
+        "Menyuni botda o'zgartirsangiz, QR orqali ochiladigan menyu ham o'zi yangilanadi — qayta chop etish shart emas.",
+        "✅ Готово! Распечатайте и поставьте на каждый стол его QR-код.\n\n"
+        "Когда вы меняете меню в боте, меню по QR обновляется само — перепечатывать не нужно.",
+        "✅ Дайын! Басып шығарып, әр үстелге өз QR-кодын қойыңыз.\n\n"
+        "Мәзірді ботта өзгертсеңіз, QR арқылы ашылатын мәзір де өзі жаңарады — қайта басып шығару қажет емес.",
+    ),
+    "tables_no_site": (
+        "🌐 Sayt manzili hali yo'q. Railway'da: servis → Settings → Networking → Generate Domain, "
+        "keyin botni qayta ishga tushiring (Deployments → Redeploy). O'z domeningiz bo'lsa, Variables'ga "
+        "SITE_URL=https://... yozing.",
+        "🌐 Адрес сайта ещё не настроен. В Railway: сервис → Settings → Networking → Generate Domain, "
+        "затем перезапустите бота (Deployments → Redeploy). Если у вас свой домен, добавьте в Variables "
+        "SITE_URL=https://...",
+        "🌐 Сайт мекенжайы әлі жоқ. Railway-де: сервис → Settings → Networking → Generate Domain, "
+        "содан кейін ботты қайта іске қосыңыз (Deployments → Redeploy). Өз доменіңіз болса, Variables-қа "
+        "SITE_URL=https://... жазыңыз.",
+    ),
+    "qr_photo_caption": ("🪑 {n}-stol", "🪑 Стол №{n}", "🪑 Үстел №{n}"),
+    "qr_table_title": ("{n}-STOL", "СТОЛ №{n}", "ҮСТЕЛ №{n}"),
+    "qr_scan": (
+        "Kamerani qarating — menyu ochiladi",
+        "Наведите камеру — откроется меню",
+        "Камераны бағыттаңыз — мәзір ашылады",
+    ),
     "pay_settings_title": (
         "💳 <b>To'lov sozlamalari</b>\n\nMijozlarga faqat to'ldirilgan va yoqilgan usullar ko'rinadi.",
         "💳 <b>Настройки оплаты</b>\n\nКлиенты видят только заполненные и включённые способы.",
@@ -514,6 +572,26 @@ _T: dict[str, tuple[str, str, str]] = {
     "od_type": ("🚚 Turi: <b>{v}</b>", "🚚 Получение: <b>{v}</b>", "🚚 Түрі: <b>{v}</b>"),
     "type_delivery": ("Yetkazib berish", "Доставка", "Жеткізу"),
     "type_pickup": ("Olib ketish", "Самовывоз", "Өзі алып кету"),
+    "type_dinein": ("Kafeda yeydi", "В кафе (за столом)", "Кафеде жейді"),
+    "od_table": ("🪑 Stol: <b>№{v}</b>", "🪑 Стол: <b>№{v}</b>", "🪑 Үстел: <b>№{v}</b>"),
+    "od_arrival": ("⏱ Keladi: <b>{v}</b>", "⏱ Придёт: <b>{v}</b>", "⏱ Келеді: <b>{v}</b>"),
+    "arrive_here": ("allaqachon kafeda", "уже в кафе", "кафеде отыр"),
+    "arrive_in": ("{n} daqiqadan keyin", "через {n} мин", "{n} минуттан кейін"),
+    "ask_arrival": (
+        "⏱ Qachon kelasiz? Buyurtmani kelishingizga tayyorlab qo'yamiz.",
+        "⏱ Когда придёте? Приготовим заказ к вашему приходу.",
+        "⏱ Қашан келесіз? Тапсырысты келуіңізге дайындап қоямыз.",
+    ),
+    "ask_table": (
+        "🪑 Stol raqamini yozing (stolda yozilgan) yoki «⏭ O'tkazib yuborish» ni bosing.",
+        "🪑 Напишите номер стола (он указан на столе) или нажмите «⏭ Пропустить».",
+        "🪑 Үстел нөмірін жазыңыз (үстелде жазылған) немесе «⏭ Өткізіп жіберу» басыңыз.",
+    ),
+    "table_bad": (
+        "Stol raqamini qisqa yozing, masalan: 5",
+        "Напишите номер стола коротко, например: 5",
+        "Үстел нөмірін қысқа жазыңыз, мысалы: 5",
+    ),
     "od_map": ("🗺 Xarita: {v}", "🗺 Карта: {v}", "🗺 Карта: {v}"),
     "od_location_sent": (
         "📍 Manzil: lokatsiya yuborildi",
@@ -562,6 +640,11 @@ _T: dict[str, tuple[str, str, str]] = {
         "✅ Buyurtmangiz №{id} tayyor! Kafemizdan olib ketishingiz mumkin.\n📍 {address}",
         "✅ Ваш заказ №{id} готов! Можете забрать его.\n📍 {address}",
         "✅ №{id} тапсырысыңыз дайын! Келіп алуыңызға болады.\n📍 {address}",
+    ),
+    "n_ready_dinein": (
+        "✅ Buyurtmangiz №{id} tayyor! Stolingizga olib boramiz 🍽 Yoqimli ishtaha!",
+        "✅ Ваш заказ №{id} готов! Подаём к столу 🍽 Приятного аппетита!",
+        "✅ №{id} тапсырысыңыз дайын! Үстеліңізге әкелеміз 🍽 Ас болсын!",
     ),
     "n_ready_delivery": (
         "✅ Buyurtmangiz №{id} tayyor va tez orada kuryerga topshiriladi.",
