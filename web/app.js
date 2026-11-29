@@ -1,6 +1,7 @@
 /* Kafe sayti: menyu, savat, buyurtma berish va buyurtma holatini kuzatish.
  * Ma'lumotlar botning o'zidan keladi (/api/menu), buyurtma /api/orders ga yuboriladi.
  * Sayt matnlari quyidagi I18N lug'atida — ruscha (ru), qozoqcha (kk), o'zbekcha (uz).
+ * {price}, {phone}, {address} kabi joylarga kafe sozlamalaridagi qiymatlar qo'yiladi.
  */
 (() => {
   'use strict';
@@ -10,23 +11,39 @@
     ru: {
       lang_label: 'RU',
       page_title: '{cafe} — меню и доставка',
-      nav_menu: 'Меню', nav_about: 'О нас', nav_contacts: 'Контакты',
+      nav_menu: 'Меню', nav_how: 'Как заказать', nav_contacts: 'Контакты',
       open_until: 'Открыто · до {close}', open_always: 'Открыто круглосуточно', closed_until: 'Закрыто · откроемся в {open}',
-      hero_title: 'Вкусно, сытно <em>и всегда горячо</em>',
-      hero_lead: 'Готовим сразу после заказа. Привезём к двери или соберём с собой — оформите заказ прямо на сайте за минуту.',
+      hero_t1: 'Вкусно, сытно и всегда', hero_t2: 'горячо',
+      hero_lead: 'Готовим сразу после заказа. Привезём к двери или соберём с собой — закажите прямо на сайте.',
       hero_cta_menu: 'Смотреть меню', hero_cta_tg: 'Заказать в Telegram',
-      fact_delivery: 'доставка', fact_free: 'бесплатно', fact_daily: 'каждый день', fact_always: 'круглосуточно', fact_items: 'блюд в меню',
-      menu_title: 'Меню', menu_sub: 'Выберите блюда — корзина сохранится, даже если закроете страницу.',
+      why_chip1: 'Готовить некогда', why_chip2: 'Доставку ждёшь вечность', why_chip3: 'Привезли остывшим', why_chip4: 'Не знаешь, что заказать',
+      why_big: 'и всё это можно заказать за {num} минуту — без звонков',
+      fan_title: 'Почему выбирают нас?',
+      fan_fresh_t: 'Свежие продукты', fan_fresh: 'Закупаем каждый день',
+      fan_delivery_t: 'Доставка {price}', fan_delivery_free_t: 'Бесплатная доставка', fan_delivery: 'Привезём горячим к двери',
+      fan_menu_t: '{n} блюд', fan_menu: 'в нашем меню',
+      fan_pickup_t: 'Самовывоз', fan_pickup: 'Заберите сами — бесплатно',
+      fan_pay_t: 'Нал или карта', fan_pay: 'Оплата при получении',
+      how_title: 'Как заказать', step_label: 'Шаг {n}',
+      s1_t: 'Выберите блюда', s1_1: 'Листайте меню по категориям', s1_2: 'Ищите блюдо по названию', s1_3: 'Корзина сохранится, даже если закроете сайт', s1_4: 'Меню то же, что в нашем Telegram-боте',
+      s2_t: 'Оформите заказ', s2_1: 'Укажите имя и телефон', s2_2: 'Доставка ({price}) или самовывоз', s2_3: 'Наличные или карта при получении', s2_4: 'Комментарий: без лука, нужна сдача…',
+      s3_t: 'Кафе подтвердит', s3_1: 'Заказ сразу приходит на кассу', s3_2: 'Готовим сразу после подтверждения', s3_3: 'Кафе закрыто? Обработаем, как откроемся', s3_4: 'Есть вопрос? Позвоните: {phone}',
+      s4_t: 'Получите заказ', s4_1: 'Статус обновляется прямо на сайте', s4_2: 'Готовится → Готов → В пути', s4_3: 'Курьер привезёт к двери', s4_4: 'Или заберите сами: {address}',
+      marquee_title: 'В нашем меню',
+      menu_title: 'Меню', menu_sub: 'Выберите блюда — корзина сохранится, даже если закроете страницу.', dishes: 'блюд',
       search_ph: 'Найти блюдо', nothing_found: 'Ничего не нашлось. Попробуйте другое слово.',
       menu_error: 'Не удалось загрузить меню. Проверьте интернет и попробуйте ещё раз.', retry: 'Повторить',
       add: 'Добавить', less: 'Меньше', more: 'Больше',
-      about_title: 'О нас',
-      about_text: '{cafe} — уютное кафе, где готовят быстро и от души. Свежие продукты каждый день, щедрые порции и честные цены. Заходите в гости или закажите доставку — мы рядом.',
-      perk_fresh_t: 'Свежие продукты', perk_fresh: 'Закупаем каждый день и ничего не храним «на завтра».',
-      perk_fast_t: 'Быстро', perk_fast: 'Начинаем готовить сразу после подтверждения заказа.',
-      perk_delivery_t: 'Доставка и самовывоз', perk_delivery: 'Доставка — {price}. Или заберите заказ сами.',
-      perk_pay_t: 'Удобная оплата', perk_pay: 'Наличными или картой при получении.',
-      contacts_title: 'Контакты', c_address: 'Адрес', c_phone: 'Телефон', c_hours: 'Время работы',
+      sets_title: 'Комбо-сеты', sets_sub: 'Готовые наборы — для себя и для компании', plan_add: 'В корзину', plan_in_cart: 'В корзине · {n}',
+      faq_title: 'Частые вопросы',
+      q_delivery: 'Сколько стоит доставка?', a_delivery: 'Доставка — {price}. Самовывоз бесплатный: {address}.', a_delivery_free: 'Доставка бесплатная. Можно и забрать самому: {address}.',
+      q_pay: 'Как оплатить заказ?', a_pay: 'Наличными или картой — при получении заказа.',
+      q_hours: 'Когда вы работаете?', a_hours: 'Мы работаем {hours}. Заказ можно оставить и когда кафе закрыто — обработаем, как только откроемся.',
+      q_track: 'Как узнать, где мой заказ?', a_track: 'После оформления статус обновляется прямо на этом сайте: «Готовится», «Готов», «В пути». Номер заказа виден вверху страницы.',
+      q_min: 'Есть минимальная сумма заказа?', a_min: 'Да, минимальный заказ — {min}.',
+      q_tg: 'Можно заказать в Telegram?', a_tg: 'Да, в нашем боте @{bot} то же меню, корзина и уведомления о статусе.',
+      q_change: 'Как изменить или отменить заказ?', a_change: 'Позвоните нам: {phone} — всё поправим.',
+      contacts_title: 'Контакты', c_address: 'Адрес', c_phone: 'Телефон', c_hours: 'Время работы', call: 'Позвонить',
       hours_daily: 'ежедневно {open} – {close}', hours_always: 'ежедневно, круглосуточно',
       tg_title: 'Удобнее в Telegram?', tg_text: 'В нашем боте то же меню, корзина и уведомления о статусе заказа.', tg_btn: 'Открыть бота',
       free: 'бесплатно',
@@ -59,23 +76,39 @@
     kk: {
       lang_label: 'ҚАЗ',
       page_title: '{cafe} — мәзір және жеткізу',
-      nav_menu: 'Мәзір', nav_about: 'Біз туралы', nav_contacts: 'Байланыс',
+      nav_menu: 'Мәзір', nav_how: 'Қалай тапсырыс беру', nav_contacts: 'Байланыс',
       open_until: 'Ашық · {close} дейін', open_always: 'Тәулік бойы ашық', closed_until: 'Жабық · ашылу уақыты {open}',
-      hero_title: 'Дәмді, тойымды <em>әрі әрдайым ыстық</em>',
-      hero_lead: 'Тапсырыс түскен бойда дайындаймыз. Есігіңізге жеткіземіз немесе алып кетуге дайындап қоямыз — тапсырысты сайттан бір минутта беріңіз.',
+      hero_t1: 'Дәмді, тойымды әрі әрдайым', hero_t2: 'ыстық',
+      hero_lead: 'Тапсырыс түскен бойда дайындаймыз. Есігіңізге жеткіземіз немесе алып кетуге дайындап қоямыз — тапсырысты сайттан беріңіз.',
       hero_cta_menu: 'Мәзірді көру', hero_cta_tg: 'Telegram арқылы тапсырыс',
-      fact_delivery: 'жеткізу', fact_free: 'тегін', fact_daily: 'күн сайын', fact_always: 'тәулік бойы', fact_items: 'мәзірдегі тағам',
-      menu_title: 'Мәзір', menu_sub: 'Тағамдарды таңдаңыз — бетті жапсаңыз да, себет сақталады.',
+      why_chip1: 'Тамақ әзірлеуге уақыт жоқ', why_chip2: 'Жеткізуді ұзақ күтесіз', why_chip3: 'Суып қалған тамақ әкелді', why_chip4: 'Не тапсырыс беруді білмейсіз',
+      why_big: 'мұның бәріне {num} минутта тапсырыс беруге болады — қоңыраусыз',
+      fan_title: 'Неге бізді таңдайды?',
+      fan_fresh_t: 'Жаңа өнімдер', fan_fresh: 'Күн сайын сатып аламыз',
+      fan_delivery_t: 'Жеткізу {price}', fan_delivery_free_t: 'Тегін жеткізу', fan_delivery: 'Есігіңізге ыстықтай жеткіземіз',
+      fan_menu_t: '{n} тағам', fan_menu: 'мәзірімізде',
+      fan_pickup_t: 'Өзіңіз алып кету', fan_pickup: 'Тегін — өзіңіз келіп алыңыз',
+      fan_pay_t: 'Қолма-қол не карта', fan_pay: 'Алған кезде төлейсіз',
+      how_title: 'Қалай тапсырыс беру керек', step_label: '{n}-қадам',
+      s1_t: 'Тағамдарды таңдаңыз', s1_1: 'Мәзірді санаттар бойынша қараңыз', s1_2: 'Тағамды атауы бойынша іздеңіз', s1_3: 'Сайтты жапсаңыз да, себет сақталады', s1_4: 'Мәзір Telegram-ботымыздағымен бірдей',
+      s2_t: 'Тапсырысты рәсімдеңіз', s2_1: 'Атыңыз бен телефоныңызды жазыңыз', s2_2: 'Жеткізу ({price}) немесе өзіңіз алып кету', s2_3: 'Алған кезде қолма-қол не картамен', s2_4: 'Түсініктеме: пиязсыз, қайтарым керек…',
+      s3_t: 'Кафе растайды', s3_1: 'Тапсырыс бірден кассаға түседі', s3_2: 'Расталған бойда дайындаймыз', s3_3: 'Кафе жабық па? Ашылған бойда өңдейміз', s3_4: 'Сұрағыңыз бар ма? Қоңырау шалыңыз: {phone}',
+      s4_t: 'Тапсырысты алыңыз', s4_1: 'Күйі сайттың өзінде жаңарып отырады', s4_2: 'Дайындалуда → Дайын → Жолда', s4_3: 'Курьер есігіңізге жеткізеді', s4_4: 'Немесе өзіңіз алып кетіңіз: {address}',
+      marquee_title: 'Мәзірімізде',
+      menu_title: 'Мәзір', menu_sub: 'Тағамдарды таңдаңыз — бетті жапсаңыз да, себет сақталады.', dishes: 'тағам',
       search_ph: 'Тағам іздеу', nothing_found: 'Ештеңе табылмады. Басқа сөзбен іздеп көріңіз.',
       menu_error: 'Мәзірді жүктеу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.', retry: 'Қайталау',
       add: 'Қосу', less: 'Азайту', more: 'Көбейту',
-      about_title: 'Біз туралы',
-      about_text: '{cafe} — тез әрі шын ниетпен дайындайтын жайлы кафе. Күн сайын жаңа өнімдер, мол порциялар және әділ бағалар. Қонаққа келіңіз немесе жеткізуге тапсырыс беріңіз — біз жақынбыз.',
-      perk_fresh_t: 'Жаңа өнімдер', perk_fresh: 'Күн сайын сатып аламыз, «ертеңге» ештеңе сақтамаймыз.',
-      perk_fast_t: 'Жылдам', perk_fast: 'Тапсырыс расталған бойда дайындауды бастаймыз.',
-      perk_delivery_t: 'Жеткізу және алып кету', perk_delivery: 'Жеткізу — {price}. Немесе тапсырысты өзіңіз алып кетіңіз.',
-      perk_pay_t: 'Ыңғайлы төлем', perk_pay: 'Алған кезде қолма-қол немесе картамен.',
-      contacts_title: 'Байланыс', c_address: 'Мекенжай', c_phone: 'Телефон', c_hours: 'Жұмыс уақыты',
+      sets_title: 'Комбо-сеттер', sets_sub: 'Дайын жиынтықтар — өзіңізге де, достарыңызға да', plan_add: 'Себетке', plan_in_cart: 'Себетте · {n}',
+      faq_title: 'Жиі қойылатын сұрақтар',
+      q_delivery: 'Жеткізу қанша тұрады?', a_delivery: 'Жеткізу — {price}. Өзіңіз алып кету тегін: {address}.', a_delivery_free: 'Жеткізу тегін. Өзіңіз де алып кете аласыз: {address}.',
+      q_pay: 'Қалай төлеуге болады?', a_pay: 'Тапсырысты алған кезде қолма-қол немесе картамен.',
+      q_hours: 'Қашан жұмыс істейсіздер?', a_hours: 'Біз {hours} жұмыс істейміз. Кафе жабық кезде де тапсырыс қалдыруға болады — ашылған бойда өңдейміз.',
+      q_track: 'Тапсырысым қайда екенін қалай білемін?', a_track: 'Рәсімдегеннен кейін күйі осы сайтта жаңарып отырады: «Дайындалуда», «Дайын», «Жолда». Тапсырыс нөмірі беттің жоғарғы жағында көрінеді.',
+      q_min: 'Ең аз тапсырыс сомасы бар ма?', a_min: 'Иә, ең аз тапсырыс — {min}.',
+      q_tg: 'Telegram арқылы тапсырыс беруге бола ма?', a_tg: 'Иә, @{bot} ботымызда дәл осы мәзір, себет және күй туралы хабарламалар бар.',
+      q_change: 'Тапсырысты қалай өзгертуге не одан бас тартуға болады?', a_change: 'Бізге қоңырау шалыңыз: {phone} — бәрін түзетеміз.',
+      contacts_title: 'Байланыс', c_address: 'Мекенжай', c_phone: 'Телефон', c_hours: 'Жұмыс уақыты', call: 'Қоңырау шалу',
       hours_daily: 'күн сайын {open} – {close}', hours_always: 'күн сайын, тәулік бойы',
       tg_title: 'Telegram ыңғайлырақ па?', tg_text: 'Ботымызда дәл осы мәзір, себет және тапсырыс күйі туралы хабарламалар бар.', tg_btn: 'Ботты ашу',
       free: 'тегін',
@@ -108,23 +141,39 @@
     uz: {
       lang_label: "O'Z",
       page_title: '{cafe} — menyu va yetkazib berish',
-      nav_menu: 'Menyu', nav_about: 'Biz haqimizda', nav_contacts: 'Aloqa',
+      nav_menu: 'Menyu', nav_how: 'Qanday buyurtma beriladi', nav_contacts: 'Aloqa',
       open_until: 'Ochiq · {close} gacha', open_always: '24 soat ochiq', closed_until: 'Yopiq · soat {open} da ochiladi',
-      hero_title: "Mazali, to'yimli <em>va doim issiq</em>",
-      hero_lead: "Buyurtma kelishi bilan tayyorlaymiz. Eshigingizgacha yetkazamiz yoki olib ketishga tayyorlab qo'yamiz — saytda bir daqiqada buyurtma bering.",
+      hero_t1: "Mazali, to'yimli va doim", hero_t2: 'issiq',
+      hero_lead: "Buyurtma kelishi bilan tayyorlaymiz. Eshigingizgacha yetkazamiz yoki olib ketishga tayyorlab qo'yamiz — saytning o'zida buyurtma bering.",
       hero_cta_menu: "Menyuni ko'rish", hero_cta_tg: 'Telegram orqali buyurtma',
-      fact_delivery: 'yetkazish', fact_free: 'bepul', fact_daily: 'har kuni', fact_always: 'kecha-kunduz', fact_items: 'menyudagi taom',
-      menu_title: 'Menyu', menu_sub: 'Taomlarni tanlang — sahifani yopsangiz ham savat saqlanib qoladi.',
+      why_chip1: "Ovqat qilishga vaqt yo'q", why_chip2: 'Yetkazishni uzoq kutasiz', why_chip3: 'Sovib qolgan ovqat keldi', why_chip4: 'Nima buyurtma qilishni bilmaysiz',
+      why_big: "va bularning barchasini {num} daqiqada buyurtma qilish mumkin — qo'ng'iroqsiz",
+      fan_title: 'Nega bizni tanlashadi?',
+      fan_fresh_t: 'Yangi mahsulotlar', fan_fresh: 'Har kuni xarid qilamiz',
+      fan_delivery_t: 'Yetkazish {price}', fan_delivery_free_t: 'Bepul yetkazish', fan_delivery: 'Eshigingizgacha issiq holda',
+      fan_menu_t: '{n} ta taom', fan_menu: 'menyumizda',
+      fan_pickup_t: 'Olib ketish', fan_pickup: "O'zingiz olib keting — bepul",
+      fan_pay_t: 'Naqd yoki karta', fan_pay: "Qabul qilganda to'laysiz",
+      how_title: 'Qanday buyurtma beriladi', step_label: '{n}-qadam',
+      s1_t: 'Taomlarni tanlang', s1_1: "Menyuni toifalar bo'yicha ko'ring", s1_2: "Taomni nomi bo'yicha qidiring", s1_3: 'Saytni yopsangiz ham savat saqlanadi', s1_4: 'Menyu Telegram botimizdagi bilan bir xil',
+      s2_t: 'Buyurtmani rasmiylashtiring', s2_1: 'Ismingiz va telefoningizni yozing', s2_2: 'Yetkazib berish ({price}) yoki olib ketish', s2_3: 'Qabul qilganda naqd yoki karta bilan', s2_4: 'Izoh: piyozsiz, qaytim kerak…',
+      s3_t: 'Kafe tasdiqlaydi', s3_1: 'Buyurtma darhol kassaga tushadi', s3_2: 'Tasdiqlangach darhol tayyorlaymiz', s3_3: "Kafe yopiqmi? Ochilishimiz bilan ko'rib chiqamiz", s3_4: "Savol bormi? Qo'ng'iroq qiling: {phone}",
+      s4_t: 'Buyurtmani oling', s4_1: "Holati saytning o'zida yangilanadi", s4_2: "Tayyorlanmoqda → Tayyor → Yo'lda", s4_3: 'Kuryer eshigingizgacha olib keladi', s4_4: "Yoki o'zingiz olib keting: {address}",
+      marquee_title: 'Menyumizda',
+      menu_title: 'Menyu', menu_sub: 'Taomlarni tanlang — sahifani yopsangiz ham savat saqlanib qoladi.', dishes: 'taom',
       search_ph: 'Taom qidirish', nothing_found: "Hech narsa topilmadi. Boshqa so'z bilan qidirib ko'ring.",
       menu_error: "Menyuni yuklab bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.", retry: 'Qayta urinish',
       add: "Qo'shish", less: 'Kamaytirish', more: "Ko'paytirish",
-      about_title: 'Biz haqimizda',
-      about_text: "{cafe} — tez va jon kuydirib taom tayyorlaydigan shinam kafe. Har kuni yangi mahsulotlar, to'kin porsiyalar va halol narxlar. Mehmonga keling yoki yetkazib berishga buyurtma bering — biz yaqinmiz.",
-      perk_fresh_t: 'Yangi mahsulotlar', perk_fresh: "Har kuni xarid qilamiz, hech narsani «ertaga» deb saqlab qo'ymaymiz.",
-      perk_fast_t: 'Tez', perk_fast: 'Buyurtma tasdiqlanishi bilan tayyorlashni boshlaymiz.',
-      perk_delivery_t: 'Yetkazish va olib ketish', perk_delivery: "Yetkazish — {price}. Yoki buyurtmani o'zingiz olib keting.",
-      perk_pay_t: "Qulay to'lov", perk_pay: 'Qabul qilganda naqd yoki karta bilan.',
-      contacts_title: 'Aloqa', c_address: 'Manzil', c_phone: 'Telefon', c_hours: 'Ish vaqti',
+      sets_title: 'Kombo-setlar', sets_sub: "Tayyor to'plamlar — o'zingiz va do'stlaringiz uchun", plan_add: 'Savatga', plan_in_cart: 'Savatda · {n}',
+      faq_title: "Ko'p beriladigan savollar",
+      q_delivery: 'Yetkazib berish qancha turadi?', a_delivery: 'Yetkazish — {price}. Olib ketish bepul: {address}.', a_delivery_free: "Yetkazish bepul. O'zingiz ham olib ketishingiz mumkin: {address}.",
+      q_pay: "Qanday to'lash mumkin?", a_pay: 'Buyurtmani qabul qilganda naqd yoki karta bilan.',
+      q_hours: 'Qachon ishlaysizlar?', a_hours: "Biz {hours} ishlaymiz. Kafe yopiq paytda ham buyurtma qoldirish mumkin — ochilishimiz bilan ko'rib chiqamiz.",
+      q_track: 'Buyurtmam qayerdaligini qanday bilaman?', a_track: "Rasmiylashtirgandan so'ng holati shu saytda yangilanib turadi: «Tayyorlanmoqda», «Tayyor», «Yo'lda». Buyurtma raqami sahifaning tepasida ko'rinadi.",
+      q_min: 'Minimal buyurtma summasi bormi?', a_min: 'Ha, minimal buyurtma — {min}.',
+      q_tg: "Telegram orqali buyurtma bersa bo'ladimi?", a_tg: 'Ha, @{bot} botimizda xuddi shu menyu, savat va holat haqida xabarlar bor.',
+      q_change: "Buyurtmani qanday o'zgartirish yoki bekor qilish mumkin?", a_change: "Bizga qo'ng'iroq qiling: {phone} — hammasini to'g'irlaymiz.",
+      contacts_title: 'Aloqa', c_address: 'Manzil', c_phone: 'Telefon', c_hours: 'Ish vaqti', call: "Qo'ng'iroq qilish",
       hours_daily: 'har kuni {open} – {close}', hours_always: 'har kuni, 24 soat',
       tg_title: 'Telegram qulayroqmi?', tg_text: 'Botimizda xuddi shu menyu, savat va buyurtma holati haqida xabarlar bor.', tg_btn: 'Botni ochish',
       free: 'bepul',
@@ -156,20 +205,43 @@
     },
   };
 
+  const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const ICONS = {
-    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-    minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
-    bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17.5" cy="19.5" r="1.5"/><path d="M2.5 3.5h2.4l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L20.6 7.5H5.7"/></svg>',
-    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
-    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>',
-    alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>',
-    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    minus: svg('<path d="M5 12h14"/>'),
+    cart: svg('<circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17.5" cy="19.5" r="1.5"/><path d="M2.5 3.5h2.4l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L20.6 7.5H5.7"/>'),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+    x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    moon: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'),
+    alert: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>'),
+    pin: svg('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>'),
+    grid: svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
+    search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    send: svg('<path d="M21 4 3 11l6 2 2 6 3-4 5 4 2-15Z"/><path d="m9 13 8-6"/>'),
+    user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    truck: svg('<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
+    card: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>'),
+    chat: svg('<path d="M4 5h16v11H9l-5 4V5Z"/>'),
+    bell: svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2Z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+    flame: svg('<path d="M12 21c-4 0-7-3-7-7 0-4 3-6 4-10 2 2 3 4 3 6 1-1 2-2 2-4 2 2 5 5 5 8 0 4-3 7-7 7Z"/>'),
+    phone: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>'),
+    refresh: svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
+    route: svg('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>'),
+    leaf: svg('<path d="M12 21c-4-2-7-6-7-11 4 0 7 2 7 2s3-2 7-2c0 5-3 9-7 11Z"/><path d="M12 12v9"/>'),
+    bag: svg('<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
   };
 
+  const STEP_ICONS = [
+    ['grid', 'search', 'cart', 'send'],
+    ['user', 'truck', 'card', 'chat'],
+    ['bell', 'flame', 'moon', 'phone'],
+    ['refresh', 'route', 'truck', 'pin'],
+  ];
   const FINISHED = ['done', 'cancelled'];
   const POLL_MS = 12000;
   const ORDER_TTL_MS = 12 * 60 * 60 * 1000; // 12 soatdan keyin eski buyurtma sahifadan olib tashlanadi
+  const SET_CATEGORY = /(^|[\s«"'])(сет|set|комбо|combo|kombo)/iu;
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------------- holat
   const store = {
@@ -187,24 +259,6 @@
     },
   };
 
-  const S = {
-    data: null,
-    lang: null,
-    products: new Map(), // id -> {..., category}
-    cart: sanitizeCart(store.get('cafe.cart', {})),
-    order: store.get('cafe.order', null), // {id, key, ...status}
-    form: Object.assign(
-      { name: '', phone: '', address: '', delivery_type: 'delivery', payment: 'cash', comment: '' },
-      store.get('cafe.form', {}),
-    ),
-    view: 'cart',
-    query: '',
-    sending: false,
-    errors: {},
-    formError: '',
-    pollTimer: null,
-  };
-
   function sanitizeCart(raw) {
     const cart = {};
     if (raw && typeof raw === 'object') {
@@ -215,6 +269,25 @@
     }
     return cart;
   }
+
+  const S = {
+    data: null,
+    lang: null,
+    products: new Map(), // id -> {..., category}
+    cart: sanitizeCart(store.get('cafe.cart', {})),
+    order: store.get('cafe.order', null), // {id, key, ...holat}
+    form: Object.assign(
+      { name: '', phone: '', address: '', delivery_type: 'delivery', payment: 'cash', comment: '' },
+      store.get('cafe.form', {}),
+    ),
+    view: 'cart',
+    step: 0,
+    query: '',
+    sending: false,
+    errors: {},
+    formError: '',
+    pollTimer: null,
+  };
 
   // ---------------------------------------------------------------- yordamchilar
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -239,8 +312,27 @@
   }
 
   function hoursText() {
-    const cafe = S.data.cafe;
+    const { cafe } = S.data;
     return cafe.open_time ? t('hours_daily', { open: cafe.open_time, close: cafe.close_time }) : t('hours_always');
+  }
+
+  function statusText() {
+    const { cafe } = S.data;
+    if (!cafe.open_time) return t('open_always');
+    return cafe.open_now ? t('open_until', { close: cafe.close_time }) : t('closed_until', { open: cafe.open_time });
+  }
+
+  function deliveryPrice() {
+    return S.data.delivery_price ? money(S.data.delivery_price) : t('free');
+  }
+
+  function infoVars() {
+    const { cafe } = S.data;
+    return { price: deliveryPrice(), phone: cafe.phone, address: cafe.address, hours: hoursText(), min: money(S.data.min_order), bot: cafe.bot_username };
+  }
+
+  function dishCount() {
+    return S.data.categories.reduce((sum, c) => sum + c.products.length, 0);
   }
 
   function cartLines() {
@@ -262,9 +354,7 @@
     return username ? `https://t.me/${encodeURIComponent(username)}` : null;
   }
 
-  function telHref(phone) {
-    return `tel:${String(phone).replace(/[^\d+]/g, '')}`;
-  }
+  const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
 
   let toastTimer = null;
   function toast(message) {
@@ -273,6 +363,27 @@
     el.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  // Aylantirganda paydo bo'ladigan bloklar
+  let revealObserver = null;
+  function observeReveals() {
+    const pending = $$('.reveal:not(.in)');
+    if (REDUCED_MOTION || !('IntersectionObserver' in window)) {
+      pending.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -8% 0px' });
+    }
+    pending.forEach((el) => revealObserver.observe(el));
   }
 
   // ---------------------------------------------------------------- til
@@ -295,7 +406,6 @@
   function applyStaticTexts() {
     document.documentElement.lang = S.lang;
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-    $$('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); }); // faqat lug'atdagi matn
     $$('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     if (S.data) document.title = t('page_title', { cafe: S.data.cafe.name });
@@ -315,24 +425,72 @@
     const pill = $('#statusPill');
     pill.hidden = false;
     pill.classList.toggle('is-closed', !cafe.open_now);
-    $('#statusText').textContent = !cafe.open_time
-      ? t('open_always')
-      : cafe.open_now ? t('open_until', { close: cafe.close_time }) : t('closed_until', { open: cafe.open_time });
+    $('#statusText').textContent = statusText();
 
-    $('#heroEyebrow').textContent = S.data.categories.slice(0, 4).map((c) => pick(c.names)).join(' · ');
-
-    const itemsCount = S.data.categories.reduce((sum, c) => sum + c.products.length, 0);
-    const delivery = S.data.delivery_price ? money(S.data.delivery_price) : t('fact_free');
-    const facts = [
-      [delivery, t('fact_delivery')],
-      cafe.open_time ? [`${cafe.open_time}–${cafe.close_time}`, t('fact_daily')] : ['24/7', t('fact_always')],
-      [String(itemsCount), t('fact_items')],
-    ];
-    $('#heroFacts').innerHTML = facts.map(([value, label]) => `<li><strong>${esc(value)}</strong><span>${esc(label)}</span></li>`).join('');
+    // Karta burchagidagi yugurib turuvchi lenta: kafe nomi va toifalar
+    const words = [cafe.name, ...S.data.categories.slice(0, 3).map((c) => pick(c.names))];
+    const piece = words.map((w) => `<span>${esc(w)} ·</span>`).join('');
+    $('#tapeTrack').innerHTML = piece.repeat(4);
 
     const tg = telegramUrl();
     $('#heroTelegram').hidden = !tg;
     if (tg) $('#heroTelegram').href = tg;
+    $('#heroSocials').innerHTML = [
+      tg ? `<a href="${esc(tg)}" target="_blank" rel="noopener" aria-label="Telegram">${ICONS.send}</a>` : '',
+      `<a href="${esc(telHref(cafe.phone))}" aria-label="${esc(t('call'))}">${ICONS.phone}</a>`,
+    ].join('');
+  }
+
+  // ---------------------------------------------------------------- qora varaq
+  function renderWhy() {
+    const chips = [['why_chip1', '-4deg', '-56px'], ['why_chip2', '3deg', '64px'], ['why_chip3', '-2deg', '-34px'], ['why_chip4', '4deg', '48px']];
+    $('#whyChips').innerHTML = chips
+      .map(([key, r, x], i) => `<li class="reveal" style="--r:${r};--x:${x};--d:${i * 0.12}s">${esc(t(key))} <span class="no" aria-hidden="true">✕</span></li>`)
+      .join('');
+    $('#whyItems').innerHTML = S.data.categories.slice(0, 4)
+      .map((c, i) => `<li class="reveal" style="--d:${0.1 + i * 0.08}s"><span aria-hidden="true">${esc(c.emoji || '🍽')}</span><span>${esc(pick(c.names))}</span></li>`)
+      .join('');
+    const [before, after] = t('why_big').split('{num}');
+    $('#whyBig').innerHTML = `${esc(before)}<span class="num">1</span>${esc(after || '')}`;
+  }
+
+  // ---------------------------------------------------------------- yelpig'ich kartalar
+  function renderFan() {
+    const free = !S.data.delivery_price;
+    const cards = [
+      ['leaf', t('fan_fresh_t'), t('fan_fresh')],
+      ['truck', free ? t('fan_delivery_free_t') : t('fan_delivery_t', { price: money(S.data.delivery_price) }), t('fan_delivery')],
+      ['grid', t('fan_menu_t', { n: dishCount() }), t('fan_menu')],
+      ['bag', t('fan_pickup_t'), t('fan_pickup')],
+      ['card', t('fan_pay_t'), t('fan_pay')],
+    ];
+    $('#fan').innerHTML = cards
+      .map(([icon, title, text], i) => `<div class="fan-card reveal" style="--d:${Math.abs(2 - i) * 0.1}s">
+        <span class="fan-card__icon">${ICONS[icon]}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`)
+      .join('');
+  }
+
+  // ---------------------------------------------------------------- bosqichlar
+  function renderSteps() {
+    $('#steps').innerHTML = [1, 2, 3, 4]
+      .map((n, i) => `<li class="${i === S.step ? 'is-active' : ''}">
+        <button type="button" data-step="${i}" aria-pressed="${i === S.step}">
+          <span class="steps__num">${n}</span>
+          <span class="steps__label">${esc(t('step_label', { n }))}</span>
+          <span class="steps__title">${esc(t(`s${n}_t`))}</span>
+        </button></li>`)
+      .join('');
+    const vars = infoVars();
+    $('#stepsCard').innerHTML = [1, 2, 3, 4]
+      .map((k, i) => `<div class="steps-card__item"><span class="steps-card__icon">${ICONS[STEP_ICONS[S.step][i]]}</span><span>${esc(t(`s${S.step + 1}_${k}`, vars))}</span></div>`)
+      .join('');
+  }
+
+  function renderMarquee() {
+    const chips = S.data.categories
+      .map((c) => `<span class="marquee__chip"><i>${esc(c.emoji || '🍽')}</i>${esc(pick(c.names))}</span>`)
+      .join('');
+    $('#marquee').innerHTML = chips + chips; // ikki marta — uzluksiz aylanishi uchun
   }
 
   // ---------------------------------------------------------------- menyu
@@ -342,15 +500,23 @@
     return haystack.includes(S.query);
   }
 
-  function actionHtml(product, small) {
+  // kind: "card" (rasmli karta), "compact" (ixcham ro'yxat), "plan" (kombo-set kartasi)
+  function actionHtml(product, kind) {
     const qty = S.cart[product.id] || 0;
-    if (!qty) {
-      return `<button class="add" type="button" data-add="${product.id}" aria-label="${esc(t('add'))}: ${esc(pick(product.names))}">${ICONS.plus}</button>`;
+    const name = esc(pick(product.names));
+    if (kind === 'plan') {
+      if (!qty) return `<button class="btn btn--fire btn--block" type="button" data-add="${product.id}">${ICONS.plus}<span>${esc(t('plan_add'))}</span></button>`;
+      return `<div class="stepper">
+        <button type="button" data-dec="${product.id}" aria-label="${esc(t('less'))}: ${name}">${ICONS.minus}</button>
+        <output aria-live="polite">${esc(t('plan_in_cart', { n: qty }))}</output>
+        <button type="button" data-inc="${product.id}" aria-label="${esc(t('more'))}: ${name}">${ICONS.plus}</button>
+      </div>`;
     }
-    return `<div class="stepper${small ? ' stepper--sm' : ''}">
-      <button type="button" data-dec="${product.id}" aria-label="${esc(t('less'))}">${ICONS.minus}</button>
+    if (!qty) return `<button class="add" type="button" data-add="${product.id}" aria-label="${esc(t('add'))}: ${name}">${ICONS.plus}</button>`;
+    return `<div class="stepper${kind === 'compact' ? ' stepper--sm' : ''}">
+      <button type="button" data-dec="${product.id}" aria-label="${esc(t('less'))}: ${name}">${ICONS.minus}</button>
       <output aria-live="polite">${qty}</output>
-      <button type="button" data-inc="${product.id}" aria-label="${esc(t('more'))}">${ICONS.plus}</button>
+      <button type="button" data-inc="${product.id}" aria-label="${esc(t('more'))}: ${name}">${ICONS.plus}</button>
     </div>`;
   }
 
@@ -367,7 +533,7 @@
         <div class="dish__media">${media}</div>
         <div class="dish__body">
           <h4 class="dish__name">${name}</h4>${descHtml}
-          <div class="dish__foot"><span class="dish__price">${money(product.price)}</span><span class="dish__action">${actionHtml(product)}</span></div>
+          <div class="dish__foot"><span class="dish__price">${money(product.price)}</span><span class="dish__action" data-kind="card">${actionHtml(product, 'card')}</span></div>
         </div>
       </article>`;
     }
@@ -377,12 +543,11 @@
     return `<article class="dish dish--compact" data-dish="${product.id}">
       ${badge}
       <div class="dish__body"><h4 class="dish__name">${name}</h4>${descHtml}</div>
-      <div class="dish__side"><span class="dish__price">${money(product.price)}</span><span class="dish__action">${actionHtml(product, true)}</span></div>
+      <div class="dish__side"><span class="dish__price">${money(product.price)}</span><span class="dish__action" data-kind="compact">${actionHtml(product, 'compact')}</span></div>
     </article>`;
   }
 
   function renderMenu() {
-    const body = $('#menuBody');
     const sections = [];
     for (const category of S.data.categories) {
       const products = category.products.filter(matches);
@@ -395,7 +560,11 @@
         <div class="grid${withMedia ? '' : ' grid--compact'}">${products.map((p) => dishHtml(p, category, withMedia)).join('')}</div>
       </section>`);
     }
-    body.innerHTML = sections.length ? sections.join('') : `<p class="empty-search">${esc(t('nothing_found'))}</p>`;
+    $('#menuBody').innerHTML = sections.length ? sections.join('') : `<p class="empty-search">${esc(t('nothing_found'))}</p>`;
+    const count = $('#menuCount');
+    count.hidden = false;
+    count.textContent = `+${dishCount()}`;
+    count.setAttribute('aria-label', `${dishCount()} ${t('dishes')}`);
     renderCats();
     observeSections();
   }
@@ -403,7 +572,7 @@
   function renderCats() {
     const visible = S.data.categories.filter((c) => c.products.some(matches));
     $('#catsTrack').innerHTML = visible
-      .map((c) => `<button type="button" data-goto="${c.id}"><span aria-hidden="true">${esc(c.emoji)}</span>${esc(pick(c.names))}</button>`)
+      .map((c) => `<button type="button" data-goto="${c.id}"><i aria-hidden="true">${esc(c.emoji || '🍽')}</i>${esc(pick(c.names))}</button>`)
       .join('');
   }
 
@@ -434,10 +603,98 @@
 
   function updateDish(id) {
     const product = S.products.get(Number(id));
-    $$(`[data-dish="${id}"] .dish__action`).forEach((slot) => {
-      const compact = slot.closest('.dish--compact');
-      slot.innerHTML = actionHtml(product, Boolean(compact));
-    });
+    if (!product) return;
+    $$(`[data-dish="${id}"] .dish__action`).forEach((slot) => { slot.innerHTML = actionHtml(product, slot.dataset.kind); });
+  }
+
+  function refreshAllDishes() {
+    S.products.forEach((_, id) => updateDish(id));
+  }
+
+  // ---------------------------------------------------------------- kombo-setlar
+  function setProducts() {
+    const category = S.data.categories.find((c) => Object.values(c.names).some((name) => SET_CATEGORY.test(name)));
+    if (!category) return [];
+    const products = category.products.filter((p) => pick(p.descriptions));
+    if (products.length < 2) return [];
+    if (products.length <= 3) return products;
+    // Eng arzon, o'rtacha va eng qimmat setlar
+    const sorted = [...products].sort((a, b) => a.price - b.price);
+    return [sorted[0], sorted[Math.floor(sorted.length / 2)], sorted[sorted.length - 1]];
+  }
+
+  function renderSets() {
+    const plans = setProducts();
+    $('#sets').hidden = !plans.length;
+    if (!plans.length) return;
+    const top = plans.reduce((a, b) => (b.price > a.price ? b : a));
+    $('#plans').innerHTML = plans.map((product, i) => {
+      const items = pick(product.descriptions).split(/;\s|,\s/).map((s) => s.trim()).filter(Boolean)
+        .map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+      return `<article class="plan reveal${product === top ? ' plan--top' : ''}" style="--d:${i * 0.1}s" data-dish="${product.id}">
+        <h3 class="plan__name">${esc(pick(product.names))}</h3>
+        <div class="plan__price">${money(product.price)}</div>
+        <ul class="plan__list">${items.map((item) => `<li>${ICONS.check}<span>${esc(item)}</span></li>`).join('')}</ul>
+        <div class="plan__foot"><div class="dish__action" data-kind="plan">${actionHtml(product, 'plan')}</div></div>
+      </article>`;
+    }).join('');
+  }
+
+  // ---------------------------------------------------------------- savollar
+  function renderFaq() {
+    const vars = infoVars();
+    const items = [
+      ['q_delivery', S.data.delivery_price ? 'a_delivery' : 'a_delivery_free'],
+      ['q_pay', 'a_pay'],
+      ['q_hours', 'a_hours'],
+      ['q_track', 'a_track'],
+      S.data.min_order ? ['q_min', 'a_min'] : null,
+      vars.bot ? ['q_tg', 'a_tg'] : null,
+      ['q_change', 'a_change'],
+    ].filter(Boolean);
+    $('#faqList').innerHTML = items
+      .map(([q, a], i) => `<details class="reveal" style="--d:${i * 0.06}s"><summary>${esc(t(q))}<i aria-hidden="true">+</i></summary><p>${esc(t(a, vars))}</p></details>`)
+      .join('');
+  }
+
+  // ---------------------------------------------------------------- aloqa va pastki qism
+  function renderInfo() {
+    const { cafe } = S.data;
+    $('#cAddress').textContent = cafe.address;
+    $('#cPhone').textContent = cafe.phone;
+    $('#cPhone').href = telHref(cafe.phone);
+    $('#cCall').href = telHref(cafe.phone);
+    $('#cHours').textContent = hoursText();
+    $('#cStatus').classList.toggle('is-closed', !cafe.open_now);
+    $('#cStatusText').textContent = statusText();
+
+    const gis = S.data.country === 'KZ' ? '2gis.kz' : '2gis.uz';
+    const query = encodeURIComponent(cafe.address);
+    const hasPoint = cafe.latitude != null && cafe.longitude != null;
+    const links = hasPoint
+      ? [
+          ['2GIS', `https://${gis}/geo/${cafe.longitude},${cafe.latitude}`],
+          ['Yandex', `https://${S.data.yandex_domain}/maps/?pt=${cafe.longitude},${cafe.latitude}&z=17&l=map`],
+          ['Google', `https://maps.google.com/?q=${cafe.latitude},${cafe.longitude}`],
+        ]
+      : [
+          ['2GIS', `https://${gis}/search/${query}`],
+          ['Yandex', `https://${S.data.yandex_domain}/maps/?text=${query}`],
+          ['Google', `https://www.google.com/maps/search/?api=1&query=${query}`],
+        ];
+    $('#mapLinks').innerHTML = cafe.address && cafe.address !== '—'
+      ? links.map(([label, href]) => `<a href="${esc(href)}" target="_blank" rel="noopener">${label}</a>`).join('')
+      : '';
+
+    const tg = telegramUrl();
+    $('#tgCard').hidden = !tg;
+    if (tg) $('#tgLink').href = tg;
+
+    $('#footerNote').textContent = `© ${new Date().getFullYear()} · ${S.data.categories.slice(0, 3).map((c) => pick(c.names)).join(' · ')}`;
+    $('#footerPills').innerHTML = [
+      tg ? `<a href="${esc(tg)}" target="_blank" rel="noopener">${ICONS.send}@${esc(cafe.bot_username)}</a>` : '',
+      `<a href="${esc(telHref(cafe.phone))}">${ICONS.phone}${esc(cafe.phone)}</a>`,
+    ].join('');
   }
 
   // ---------------------------------------------------------------- savat
@@ -474,6 +731,7 @@
 
   // ---------------------------------------------------------------- oyna (drawer)
   let lastFocus = null;
+  let renderedView = null;
 
   function openDrawer(view) {
     S.view = view;
@@ -502,7 +760,6 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
 
-  let renderedView = null;
   function renderDrawer() {
     if (!S.data) return;
     $('#drawerBack').hidden = S.view !== 'checkout';
@@ -535,9 +792,9 @@
     const foot = $('#drawerFoot');
     if (!summary.lines.length) {
       body.innerHTML = `<div class="cart-empty">
-        <span class="cart-empty__icon">${ICONS.bag}</span>
+        <span class="cart-empty__icon">${ICONS.cart}</span>
         <h3>${esc(t('cart_empty_t'))}</h3><p>${esc(t('cart_empty'))}</p>
-        <a class="btn btn--primary" href="#menu" data-close>${esc(t('to_menu'))}</a>
+        <a class="btn btn--fire" href="#menu" data-close>${esc(t('to_menu'))}</a>
       </div>`;
       foot.innerHTML = '';
       return;
@@ -564,7 +821,7 @@
     const short = min && summary.itemsTotal < min;
     foot.innerHTML = `${short ? `<div class="note note--warn">${ICONS.alert}<span>${esc(t('min_order_left', { min: money(min), left: money(min - summary.itemsTotal) }))}</span></div>` : ''}
       ${totalsHtml(summary, false)}
-      <button class="btn btn--primary" type="button" data-checkout ${short ? 'disabled' : ''}>${esc(t('checkout'))}</button>`;
+      <button class="btn btn--fire btn--block" type="button" data-checkout ${short ? 'disabled' : ''}>${esc(t('checkout'))}</button>`;
   }
 
   function fieldError(name) {
@@ -622,7 +879,7 @@
     $('#drawerFoot').innerHTML = `
       ${S.formError ? `<div class="note note--error">${ICONS.alert}<span>${esc(S.formError)}</span></div>` : ''}
       ${totalsHtml(summary, true)}
-      <button class="btn btn--primary" type="submit" form="checkoutForm" ${S.sending ? 'disabled' : ''}>
+      <button class="btn btn--fire btn--block" type="submit" form="checkoutForm" ${S.sending ? 'disabled' : ''}>
         ${esc(S.sending ? t('sending') : t('confirm', { total: money(summary.total) }))}
       </button>`;
   }
@@ -674,10 +931,10 @@
         store.set('cafe.order', S.order);
         S.cart = {};
         store.set('cafe.cart', S.cart);
-        store.set('cafe.form', { ...S.form, comment: '' });
         S.form.comment = '';
+        store.set('cafe.form', S.form);
         S.view = 'done';
-        S.data.categories.forEach((c) => c.products.forEach((p) => updateDish(p.id)));
+        refreshAllDishes();
         renderCartIndicators(false);
         renderOrderChip();
         renderDrawer();
@@ -714,7 +971,7 @@
   }
 
   // ---------------------------------------------------------------- buyurtma holati
-  function steps(order) {
+  function orderSteps(order) {
     return order.delivery_type === 'delivery'
       ? ['new', 'cooking', 'ready', 'delivering', 'done']
       : ['new', 'cooking', 'ready', 'done'];
@@ -730,7 +987,7 @@
     const order = S.order;
     $('#drawerTitle').textContent = t('order_title');
     const cancelled = order.status === 'cancelled';
-    const list = steps(order);
+    const list = orderSteps(order);
     const current = list.indexOf(order.status);
     const track = cancelled ? '' : `<ol class="track">${list.map((step, i) => {
       const cls = i < current || order.status === 'done' ? 'is-done' : i === current ? 'is-current' : '';
@@ -748,15 +1005,15 @@
         <span class="done__badge${cancelled ? ' is-cancelled' : ''}">${cancelled ? ICONS.x : ICONS.check}</span>
         <h3>${esc(t('done_title', { id: order.id }))}</h3>
         <p><strong>${esc(statusLine(order))}</strong></p>
-        ${cancelled || FINISHED.includes(order.status) ? '' : `<p>${esc(t('done_text'))}</p>`}
+        ${FINISHED.includes(order.status) ? '' : `<p>${esc(t('done_text'))}</p>`}
       </div>
       ${order.after_hours && order.status === 'new' ? `<div class="note note--warn">${ICONS.moon}<span>${esc(t('done_closed'))}</span></div>` : ''}
       ${track}
       ${items}
     </div>`;
     $('#drawerFoot').innerHTML = `<div class="done__actions">
-      <a class="btn btn--outline" href="${esc(telHref(S.data.cafe.phone))}">${esc(t('call_cafe'))}</a>
-      <button class="btn btn--primary" type="button" data-new-order>${esc(t('new_order'))}</button>
+      <a class="btn btn--outline btn--block" href="${esc(telHref(S.data.cafe.phone))}">${esc(t('call_cafe'))}</a>
+      <button class="btn btn--fire btn--block" type="button" data-new-order>${esc(t('new_order'))}</button>
     </div>`;
   }
 
@@ -801,56 +1058,26 @@
     renderOrderChip();
   }
 
-  // ---------------------------------------------------------------- aloqa va boshqalar
-  function renderInfo() {
-    const { cafe } = S.data;
-    $('#aboutText').textContent = t('about_text', { cafe: cafe.name });
-    $('#perkDelivery').textContent = t('perk_delivery', { price: S.data.delivery_price ? money(S.data.delivery_price) : t('free') });
-    $('#cAddress').textContent = cafe.address;
-    $('#cPhone').textContent = cafe.phone;
-    $('#cPhone').href = telHref(cafe.phone);
-    $('#cHours').textContent = hoursText();
-
-    const gis = S.data.country === 'KZ' ? '2gis.kz' : '2gis.uz';
-    const query = encodeURIComponent(cafe.address);
-    const hasPoint = cafe.latitude != null && cafe.longitude != null;
-    const links = hasPoint
-      ? [
-          ['2GIS', `https://${gis}/geo/${cafe.longitude},${cafe.latitude}`],
-          ['Yandex', `https://${S.data.yandex_domain}/maps/?pt=${cafe.longitude},${cafe.latitude}&z=17&l=map`],
-          ['Google', `https://maps.google.com/?q=${cafe.latitude},${cafe.longitude}`],
-        ]
-      : [
-          ['2GIS', `https://${gis}/search/${query}`],
-          ['Yandex', `https://${S.data.yandex_domain}/maps/?text=${query}`],
-          ['Google', `https://www.google.com/maps/search/?api=1&query=${query}`],
-        ];
-    $('#mapLinks').innerHTML = cafe.address && cafe.address !== '—'
-      ? links.map(([label, href]) => `<a href="${esc(href)}" target="_blank" rel="noopener">${label}</a>`).join('')
-      : '';
-
-    const tg = telegramUrl();
-    $('#tgCard').hidden = !tg;
-    if (tg) {
-      $('#tgLink').href = tg;
-      $('#tgName').textContent = `@${cafe.bot_username}`;
-    }
-    $('#footerNote').textContent = `© ${new Date().getFullYear()} ${cafe.name} · ${cafe.phone}`;
-  }
-
+  // ---------------------------------------------------------------- hammasini chizish
   function renderAll() {
     renderLangs();
     applyStaticTexts();
     if (!S.data) return;
     renderHero();
+    renderWhy();
+    renderFan();
+    renderSteps();
+    renderMarquee();
     renderMenu();
+    renderSets();
+    renderFaq();
     renderInfo();
     renderCartIndicators(false);
     renderOrderChip();
     if (!$('#drawer').hidden) renderDrawer();
+    observeReveals();
   }
 
-  // ---------------------------------------------------------------- yuklash
   async function loadMenu(quiet) {
     try {
       const response = await fetch('/api/menu', { cache: 'no-store' });
@@ -869,7 +1096,7 @@
       renderAll();
     } catch (_) {
       if (quiet) return;
-      $('#menuBody').innerHTML = `<div class="load-error"><p>${esc(t('menu_error'))}</p><button class="btn btn--primary" type="button" data-retry>${esc(t('retry'))}</button></div>`;
+      $('#menuBody').innerHTML = `<div class="load-error"><p>${esc(t('menu_error'))}</p><button class="btn btn--fire" type="button" data-retry>${esc(t('retry'))}</button></div>`;
     }
   }
 
@@ -883,6 +1110,7 @@
     if (dataset.add) { setQty(dataset.add, (S.cart[dataset.add] || 0) + 1, 'menu'); return; }
     if (dataset.inc) { setQty(dataset.inc, (S.cart[dataset.inc] || 0) + 1); return; }
     if (dataset.dec) { setQty(dataset.dec, (S.cart[dataset.dec] || 0) - 1); return; }
+    if (dataset.step) { S.step = Number(dataset.step); renderSteps(); return; }
     if (dataset.goto) {
       const section = document.getElementById(`cat-${dataset.goto}`);
       if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -896,7 +1124,7 @@
     if (dataset.clear !== undefined) {
       S.cart = {};
       store.set('cafe.cart', S.cart);
-      S.data.categories.forEach((c) => c.products.forEach((p) => updateDish(p.id)));
+      refreshAllDishes();
       renderCartIndicators(false);
       renderDrawer();
       return;
@@ -908,10 +1136,7 @@
       document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
       return;
     }
-    if (dataset.close !== undefined) {
-      if (target.tagName === 'A') { closeDrawer(); return; } // havola o'z ishini qiladi
-      closeDrawer();
-    }
+    if (dataset.close !== undefined) closeDrawer(); // havola bo'lsa, u o'z ishini ham qiladi
   });
 
   $('.drawer__backdrop').addEventListener('click', closeDrawer);
@@ -963,6 +1188,7 @@
   S.lang = detectLang(Object.keys(I18N));
   if (S.order && !(S.order.id && S.order.key && Date.now() - (S.order.placed_at || 0) < ORDER_TTL_MS)) forgetOrder();
   renderAll();
+  observeReveals();
   loadMenu();
   if (S.order && !FINISHED.includes(S.order.status)) { pollOrder(); startPolling(); }
 })();

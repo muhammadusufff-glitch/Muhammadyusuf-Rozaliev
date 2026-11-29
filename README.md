@@ -62,7 +62,8 @@ Alohida server yoki sozlash kerak emas — sayt botning o'zida ishlaydi.
 - 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi — mijoz oldindan ogohlantiriladi.
 - 🛡 Narx har doim bazadan hisoblanadi (saytdagi narxni soxtalashtirib bo'lmaydi), bitta manzildan
   10 daqiqada 5 tadan ortiq buyurtma qabul qilinmaydi (spamdan himoya).
-- 📱 Telefon va kompyuter uchun moslashgan, tungi rejimni qo'llaydi.
+- 📱 Telefon va kompyuter uchun moslashgan. Dizayn janob.io uslubida: qalin sarlavhalar, olovrang gradient,
+  ustma-ust chiqadigan bo'limlar, kombo-setlar va savol-javob bo'limi (ular ham botdagi menyu va sozlamalardan olinadi).
 
 Sayt fayllari `web/` papkasida: `index.html` (tuzilishi), `style.css` (ranglar — fayl boshidagi `:root`),
 `app.js` (sayt matnlari uch tilda — fayl boshidagi `I18N`), `img/` (logotip va rasmlar).
