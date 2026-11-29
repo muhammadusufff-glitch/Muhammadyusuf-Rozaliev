@@ -67,6 +67,7 @@ async def set_profile(bot: Bot, config: Config) -> None:
             "address": config.cafe_address,
             "phone": config.cafe_phone,
             "hours": work_hours_text(config, lang),
+            "site": f"\n🌐 {config.site_url}" if config.site_url else "",
         }
         short = t("profile_short", lang, **values)[:120]
         description = t("profile_description", lang, **values)[:512]

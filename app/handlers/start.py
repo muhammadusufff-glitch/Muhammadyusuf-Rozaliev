@@ -86,6 +86,7 @@ async def about(message: Message, state: FSMContext, config: Config, lang: str) 
         t("about_address", lang, v=escape(config.cafe_address)),
         t("about_hours", lang, v=work_hours_text(config, lang)),
         t("about_phone", lang, v=escape(config.cafe_phone)),
+        *([t("about_site", lang, v=escape(config.site_url))] if config.site_url else []),
         t("about_delivery", lang, v=delivery),
     ]
     if config.min_order_amount:

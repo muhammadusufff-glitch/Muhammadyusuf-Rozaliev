@@ -86,13 +86,13 @@ _T: dict[str, tuple[str, str, str]] = {
     "profile_description": (
         "👋 {cafe} ga xush kelibsiz!\n\n🌯 Donarlar, 🍔 burgerlar, 🍕 pitsa, 🍢 shashlik, ☕️ kofe va desertlar.\n\n"
         "Bu yerda siz:\n• narxlari bilan menyuni ko'rasiz\n• yetkazib berish yoki olib ketish uchun buyurtma berasiz\n"
-        "• buyurtma holatini kuzatasiz\n\n📍 {address}\n🕒 {hours}\n📞 {phone}\n\n«Start» tugmasini bosing 👇",
+        "• buyurtma holatini kuzatasiz\n\n📍 {address}\n🕒 {hours}\n📞 {phone}{site}\n\n«Start» tugmasini bosing 👇",
         "👋 Добро пожаловать в {cafe}!\n\n🌯 Донеры, 🍔 бургеры, 🍕 пицца, 🍢 шашлык, ☕️ кофе и десерты.\n\n"
         "Здесь вы можете:\n• посмотреть меню с ценами\n• заказать доставку или самовывоз\n"
-        "• следить за статусом заказа\n\n📍 {address}\n🕒 {hours}\n📞 {phone}\n\nНажмите «Старт» 👇",
+        "• следить за статусом заказа\n\n📍 {address}\n🕒 {hours}\n📞 {phone}{site}\n\nНажмите «Старт» 👇",
         "👋 {cafe} ботына қош келдіңіз!\n\n🌯 Дөнерлер, 🍔 бургерлер, 🍕 пицца, 🍢 кәуап, ☕️ кофе және десерттер.\n\n"
         "Мұнда сіз:\n• бағасы бар мәзірді көресіз\n• жеткізу немесе өзі алып кетуге тапсырыс бересіз\n"
-        "• тапсырыс күйін бақылайсыз\n\n📍 {address}\n🕒 {hours}\n📞 {phone}\n\n«Бастау» батырмасын басыңыз 👇",
+        "• тапсырыс күйін бақылайсыз\n\n📍 {address}\n🕒 {hours}\n📞 {phone}{site}\n\n«Бастау» батырмасын басыңыз 👇",
     ),
     # ---------- start, yordam, kafe haqida ----------
     "welcome": (
@@ -134,6 +134,7 @@ _T: dict[str, tuple[str, str, str]] = {
     "about_address": ("📍 Manzil: {v}", "📍 Адрес: {v}", "📍 Мекенжай: {v}"),
     "about_hours": ("🕒 Ish vaqti: {v}", "🕒 Время работы: {v}", "🕒 Жұмыс уақыты: {v}"),
     "about_phone": ("📞 Telefon: {v}", "📞 Телефон: {v}", "📞 Телефон: {v}"),
+    "about_site": ("🌐 Sayt (menyu va buyurtma): {v}", "🌐 Сайт (меню и заказ): {v}", "🌐 Сайт (мәзір және тапсырыс): {v}"),
     "about_delivery": ("🚚 Yetkazib berish narxi: {v}", "🚚 Стоимость доставки: {v}", "🚚 Жеткізу құны: {v}"),
     "about_min_order": ("🧾 Minimal buyurtma: {v}", "🧾 Минимальный заказ: {v}", "🧾 Ең аз тапсырыс: {v}"),
     "free": ("bepul", "бесплатно", "тегін"),
