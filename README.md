@@ -60,6 +60,10 @@ Alohida server yoki sozlash kerak emas — sayt botning o'zida ishlaydi.
   «🌐 saytdan» belgisi va o'sha holat tugmalari bilan (`Qabul qilish`, `Tayyor`, ...).
 - 🔔 Mijoz buyurtma holatini saytning o'zida kuzatadi: xodim tugmani bosishi bilan sahifada yangilanadi.
 - 🌙 Kafe yopiq vaqtda ham buyurtma qabul qilinadi — mijoz oldindan ogohlantiriladi.
+- 💳 To'lov botdagidek: saytda botning "💳 To'lov sozlamalari" da yoqilgan usullar chiqadi (Kaspi o'tkazma,
+  Kaspi QR, Halyk, masofaviy to'lov, naqd). Oldindan to'lovda mijoz saytda raqam/QR ni ko'radi, chek
+  (rasm yoki PDF) yuboradi yoki «Я оплатил(а)» ni bosadi — bular xodimlarga «✅ Оплата получена — готовить»
+  tugmasi bilan boradi. Masofaviy to'lovda xodim «📤 Счёт отправлен» ni bossa, saytda ham ko'rinadi.
 - 🛡 Narx har doim bazadan hisoblanadi (saytdagi narxni soxtalashtirib bo'lmaydi), bitta manzildan
   10 daqiqada 5 tadan ortiq buyurtma qabul qilinmaydi (spamdan himoya).
 - 📱 Telefon va kompyuter uchun moslashgan. Dizayn janob.io uslubida: qalin sarlavhalar, olovrang gradient,

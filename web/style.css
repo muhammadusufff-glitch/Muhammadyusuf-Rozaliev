@@ -461,6 +461,25 @@ textarea.input { resize: vertical; min-height: 78px; line-height: 1.45; }
 .segmented input:checked + span { border-color: var(--fire); box-shadow: inset 0 0 0 1px var(--fire); background: var(--fire-soft); }
 .segmented input:focus-visible + span { outline: 3px solid rgb(255 77 20 / 55%); outline-offset: 2px; }
 
+.segmented--pay span { font-size: 14px; line-height: 1.3; }
+.note--ok { background: #e9f7ec; color: #1d6b32; font-weight: 600; }
+
+/* to'lov kutilayotgan buyurtma: raqam / QR / hisob va chek */
+.paybox { display: grid; gap: 12px; padding: 18px; border-radius: var(--radius); background: #fff; border: 1.5px solid var(--fire); box-shadow: 0 10px 26px rgb(255 77 20 / 12%); }
+.paybox p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.paybox .note { margin: 0; }
+.paybox__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.paybox__head strong { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.paybox__head span { color: var(--ink-3); font-size: 13px; font-weight: 600; }
+.paybox__number { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 10px 16px; border-radius: var(--radius-sm); background: var(--fire-soft); }
+.paybox__number strong { font-size: 22px; font-weight: 800; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+.paybox__number .icon-btn { background: #fff; color: var(--fire); }
+.paybox__qr { justify-self: center; width: 220px; height: 220px; object-fit: contain; border-radius: 16px; border: 1px solid var(--line); background: #fff; }
+.paybox__muted { color: var(--ink-3) !important; font-size: 13px !important; }
+.paybox__actions { display: grid; gap: 10px; }
+.paybox__actions label.btn { cursor: pointer; }
+.paybox__actions label.btn.is-busy { opacity: .7; pointer-events: none; }
+
 .done { display: grid; gap: 18px; }
 .done__hero { display: grid; justify-items: center; gap: 8px; padding: 10px 0 4px; text-align: center; }
 .done__badge { display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%; background: var(--btn-fire); color: #fff; font-size: 38px; box-shadow: 0 14px 30px rgb(255 77 20 / 35%); }
@@ -545,6 +564,8 @@ textarea.input { resize: vertical; min-height: 78px; line-height: 1.45; }
   .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .drawer__panel { top: auto; width: 100%; max-height: 92dvh; border-radius: 26px 26px 0 0; transform: translateY(100%); }
   .drawer__head h2 { font-size: 21px; }
+  .done__badge { width: 60px; height: 60px; font-size: 30px; }
+  .done__hero h3 { font-size: 21px; }
 }
 
 @media (max-width: 420px) {
