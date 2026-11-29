@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 import logging
 import re
+from datetime import datetime, timedelta
 from typing import Any, Mapping
 
 from aiogram import Bot
@@ -28,7 +29,9 @@ from app.utils import escape, fmt_price, user_link
 
 logger = logging.getLogger(__name__)
 
-DELIVERY, PICKUP = "delivery", "pickup"
+DELIVERY, PICKUP, DINE_IN = "delivery", "pickup", "dinein"  # dinein — kafeda o'tirib yeyish
+ARRIVAL_CHOICES = (0, 15, 30, 60)  # kafeda yeyish: necha daqiqada keladi (0 — allaqachon kafeda)
+TYPE_TITLES = {DELIVERY: "type_delivery", PICKUP: "type_pickup", DINE_IN: "type_dinein"}
 NEW, COOKING, READY, DELIVERING, DONE, CANCELLED = (
     "new",
     "cooking",
@@ -87,11 +90,31 @@ def items_text(items: list[Mapping[str, Any]], lang: str) -> str:
     )
 
 
+def arrival_text(order: Mapping[str, Any], lang: str) -> str:
+    """ "уже в кафе" yoki "через 30 мин (~13:45)" — vaqt buyurtma berilgan paytdan hisoblanadi."""
+    minutes = int(order.get("arrive_in") or 0)
+    if not minutes:
+        return t("arrive_here", lang)
+    clock = ""
+    try:
+        clock = (datetime.strptime(order["created_at"][:16], "%Y-%m-%d %H:%M") + timedelta(minutes=minutes)).strftime(
+            "%H:%M"
+        )
+    except (KeyError, TypeError, ValueError):  # hali yaratilmagan buyurtma (tasdiqlashdan oldingi ko'rinish)
+        pass
+    return t("arrive_in", lang, n=minutes) + (f" (~{clock})" if clock else "")
+
+
 def order_details_text(
     order: Mapping[str, Any], items: list[Mapping[str, Any]], lang: str, for_staff: bool = False
 ) -> str:
     is_delivery = order["delivery_type"] == DELIVERY
-    lines = [t("od_type", lang, v=t("type_delivery" if is_delivery else "type_pickup", lang))]
+    lines = [t("od_type", lang, v=t(TYPE_TITLES.get(order["delivery_type"], "type_pickup"), lang))]
+    if order["delivery_type"] == DINE_IN:
+        if order.get("table_no"):
+            lines.append(t("od_table", lang, v=escape(str(order["table_no"]))))
+        if order.get("arrive_in") is not None:
+            lines.append(t("od_arrival", lang, v=arrival_text(order, lang)))
     if is_delivery:
         if order.get("address"):
             lines.append(t("about_address", lang, v=escape(order["address"])))
@@ -162,6 +185,8 @@ def customer_status_text(order: Mapping[str, Any], config: Config, lang: str) ->
             return t("n_paid_cooking", lang, id=order_id)  # to'lov tasdiqlandi — tayyorlash boshlandi
         return t("n_cooking", lang, id=order_id)
     if status == READY:
+        if order["delivery_type"] == DINE_IN:
+            return t("n_ready_dinein", lang, id=order_id)
         if order["delivery_type"] == PICKUP:
             return t("n_ready_pickup", lang, id=order_id, address=escape(config.cafe_address))
         return t("n_ready_delivery", lang, id=order_id)
